@@ -24,7 +24,7 @@
 					<tr>
 						<td><s:property /></td>
 						<td>
-							<a class="btn" href="teacher_manage_notify_del?nid=<s:property value="#s.getIndex()" />"><i class="icon-remove"></i> 删除</a>
+							<a class="btn" href="teacher_manage_notify_del?nid=<s:property value="#s.getIndex()" />" data-confirm="确定删除这条通知吗？删除后学生页面将不再显示。"><i class="icon-remove"></i> 删除</a>
 						</td>
 					</tr>
 				</s:iterator>

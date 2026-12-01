@@ -57,6 +57,10 @@ target/
 !apache-tomcat-7.0.50/webapps/exam/WEB-INF/classes/**/*.class
 !apache-tomcat-7.0.50/webapps/exam/WEB-INF/lib/*.jar
 
+# ★ 考试上传文件（教师试卷、学生答卷）是运行时数据，绝不提交。
+#   不同班级/场次会生成不同文件，提交会泄露考试内容、造成无谓冲突。
+apache-tomcat-7.0.50/webapps/exam/WEB-INF/incoming/
+
 # ============================================================
 # 4. 本地数据库与运行时文件 (H2 / MySQL 等)
 # ============================================================

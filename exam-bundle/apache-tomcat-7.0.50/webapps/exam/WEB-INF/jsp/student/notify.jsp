@@ -1,7 +1,11 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8"
     pageEncoding="UTF-8"%>
 <%@ taglib prefix="s" uri="/struts-tags"%>
-<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
-<s:iterator value="#application.notify">
-	<p><s:property /></p>
-</s:iterator>
+<s:if test="#application.notify != null && #application.notify.size() > 0">
+	<div class="alert alert-info">
+		<h4>考试通知</h4>
+		<s:iterator value="#application.notify">
+			<p><s:property /></p>
+		</s:iterator>
+	</div>
+</s:if>

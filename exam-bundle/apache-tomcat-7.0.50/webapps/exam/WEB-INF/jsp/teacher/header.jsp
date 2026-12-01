@@ -53,9 +53,8 @@ body {
 				<ul class="nav navbar-nav pull-right">
 					<li><span class="brand"><small>欢迎，<s:property
 									value="#session.teacher" /></small></span></li>
-					<li><a href="#" data-toggle="modal"
-		data-target=".bs-example-modal-sm"><i class="icon-pencil icon-white"></i>修改口令</a></li>
-					<li><a href="admin_logout"><i class="icon-share icon-white"></i>退出</a></li>
+					<li><a href="#passwordModal" data-toggle="modal"><i class="icon-pencil icon-white"></i>修改口令</a></li>
+					<li><a href="teacher_logout"><i class="icon-share icon-white"></i>退出</a></li>
 				</ul>
 
 				<!--/.nav-collapse -->
@@ -63,31 +62,23 @@ body {
 		</div>
 	</div>
 
-	<div class="modal fade bs-example-modal-sm span3" tabindex="-1" role="dialog"
-		aria-labelledby="mySmallModalLabel">
-		<div class="modal-dialog modal-sm">
-			<div class="modal-content">
-				<div class="modal-header">
-					<button type="button" class="close" data-dismiss="modal"
-						aria-label="Close">
-						<span aria-hidden="true">&times;</span>
-					</button>
-					<h4 class="modal-title">修改口令</h4>
-				</div>
-				<div class="modal-body">
-				<form class="exam-form" action="teacher_passwd" method="post">
-					<p>
-						<input type="password" name="oldpass" placeholder="原口令" style="width:100%"/>
-						<br/>
-						<input type="password" name="newpass1" placeholder="新口令" style="width:100%"/>
-						<br/>
-						<input type="password" name="newpass2" placeholder="重输新口令" style="width:100%"/>
-						<br/>
-						<input type="submit" class="btn btn-primary" value="修改" style="width:100%"/>
-					</p>
-				</form>
-				</div>
-			</div>
+	<div class="modal hide fade" id="passwordModal" tabindex="-1" role="dialog" aria-labelledby="passwordModalLabel" aria-hidden="true">
+		<div class="modal-header">
+			<button type="button" class="close" data-dismiss="modal" aria-label="关闭">&times;</button>
+			<h3 id="passwordModalLabel">修改口令</h3>
+		</div>
+		<div class="modal-body">
+			<form class="exam-form" action="teacher_passwd" method="post">
+				<p>
+					<input type="password" name="oldpass" placeholder="原口令" style="width:100%"/>
+					<br/>
+					<input type="password" name="newpass1" placeholder="新口令" style="width:100%"/>
+					<br/>
+					<input type="password" name="newpass2" placeholder="重输新口令" style="width:100%"/>
+					<br/>
+					<input type="submit" class="btn btn-primary" value="修改" style="width:100%"/>
+				</p>
+			</form>
 		</div>
 	</div>
 

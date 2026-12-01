@@ -13,7 +13,7 @@
 		<span class="add-on"><i class="icon-remove"></i></span>
 		<span class="add-on"><i class="icon-th"></i></span>
 	</div>    
-	<input type="hidden" id="etime" name="etime" />
+	<input type="hidden" id="etime" name="etime" value="<s:date name="exam.etime" format="yyyy-MM-dd'T'HH:mm:ss"/>" />
 	<div class="control-group">
 		<div class="controls">
 			<label class="checkbox"> <input type="checkbox" name="eautostart"
@@ -78,6 +78,7 @@
 <script type="text/javascript">
 $("#datetimepicker").datetimepicker({
     format: "yyyy-mm-dd hh:ii",
+    linkFormat: "yyyy-mm-ddThh:ii:ss",
     autoclose: true,
     todayBtn: true,
     minuteStep: 10,

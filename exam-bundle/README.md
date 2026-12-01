@@ -250,9 +250,42 @@ set JAVA_HOME=%~dp0Java\jdk1.7.0_15
 3. 不要用记事本编辑这些文件（会改编码、加 BOM、把 CRLF 变 LF）
 4. 用 VS Code 打开时，右下角应显示 `UTF-8` 和 `CRLF`
 
+### 前端界面（2026-12）
+
+前端保持项目原有的 **Bootstrap 2.1 视觉风格**，没有引入 `theme.css`、`app.js`、Vue/Vite 或 npm 依赖。
+本次只做必要的界面修复，不重做页面视觉：
+
+- 登录页修复学生/教师/管理员三块面板同时显示的问题；小屏下登录卡片不再横向溢出。
+- 教师端“退出”链接由 `admin_logout` 修正为 `teacher_logout`；修改口令弹窗改为 Bootstrap 2.1 的 `modal hide fade` 结构。
+- 教师端考试时间隐藏字段改为 ISO `yyyy-MM-ddTHH:mm:ss` 提交，修复只保存日期、丢失时分的问题；日期选择器仍显示原来的 `yyyy-mm-dd hh:ii`。
+- 教师端危险操作（结束考试、清理、删除、移除学生、删除通知、解锁）使用浏览器原生确认框。
+- 教师端文件选择后显示文件名；考试时间未选择时提交会提示。
+- 学生通知显示在页头下方，使用 Bootstrap `.alert`，仍由 `sj:div` 每 3 秒刷新 `student_notify.action`。
+- `WEB-INF/incoming/` 已加入 `.gitignore`，避免提交试卷/答卷等运行时文件。
+
+| 文件 | 说明 |
+|---|---|
+| `assets/css/exam.css` | 原 Bootstrap 页面样式 + 学生端补充；未引入新的设计系统 |
+| `assets/js/legacy-ui.js` | 教师端确认框、文件名显示、考试时间必填校验；不改变页面视觉 |
+| `WEB-INF/jsp/teacher/**` | 保持原 Bootstrap 结构与样式，仅应用上述修复 |
+| `WEB-INF/jsp/student/**` | 保持原 Bootstrap 结构，通知移到页头下方 |
+| `WEB-INF/jsp/loginpage.jsp` | 原登录卡片样式，修复面板同时显示与小屏溢出 |
+
+开发约束：
+
+- 只改 `WEB-INF/jsp/**`、`assets/css/**`、`assets/js/**` 和文档；
+  **不要改** `WEB-INF/classes/**`、`struts.xml`、`web.xml`、`applicationContext.xml`、MySQL 脚本、bat。
+- 保留所有 Struts action 名、表单字段名、`enctype`、GET/POST 方式和登录/IP 绑定规则。
+- 页面不使用外部 CDN；图标沿用项目自带的 Glyphicons 雪碧图，离线可用。
+- 目标浏览器为 Chrome / Edge 90+；不支持 IE。
+- 详细修复说明与自测清单见 [`docs/frontend-ui.md`](docs/frontend-ui.md)。
+
+修改界面后的最小自测：启动 `start.bat`，用 `admin / 123456` 登录，检查登录页面板切换、教师端考试表单/时间选择/退出链接、学生端下载/上传/通知，以及管理员端原有页面；同时确认浏览器控制台无 JS 错误。
+
 ### 关于版本管理
 
 - `data/`（MySQL 数据目录）**不提交**，每人本地初始化生成；
+- `WEB-INF/incoming/`（教师试卷、学生答卷等上传文件）**不提交**，属于运行时数据；
 - `exam.sql`、6 个 bat、`my.ini` **必须提交**——这正是新人能一键跑起来的前提；
 - `WEB-INF/classes` 与 `WEB-INF/lib` 已在 `.gitignore` 里做了例外，编译产物可以正常提交；
 - `.gitattributes` 强制 `*.bat` 使用 CRLF 换行（**否则 cmd 解析批处理会错行，脚本直接跑不起来**）。

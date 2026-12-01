@@ -39,7 +39,7 @@
 						<td><s:property value="student.sclass" /></td>
 						<td><s:property value="ip" /></td>
 						<td>
-							<a class="btn" href="teacher_manage_binding_delete?bid=<s:property value="id" />"><i class="icon-remove"></i> 解锁</a>
+							<a class="btn" href="teacher_manage_binding_delete?bid=<s:property value="id" />" data-confirm="确定解除该学生的 IP 绑定吗？解除后该学生可以在其他计算机重新登录。"><i class="icon-remove"></i> 解锁</a>
 						</td>
 					</tr>
 				</s:iterator>

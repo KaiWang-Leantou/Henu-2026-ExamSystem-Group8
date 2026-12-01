@@ -29,99 +29,97 @@ body {
   <![endif]-->
 </head>
 
-<body>
+<body class="login-page">
 	<div class="container">
 		<ul id="loginTab" class="nav nav-tabs">
-			<li class="active"><a href="#student" data-toggle="tab">学生登录</a>
-			</li>
+			<li class="active"><a href="#student" data-toggle="tab">学生登录</a></li>
 			<li><a href="#teacher" data-toggle="tab">教师登录</a></li>
 			<li><a href="#admin" data-toggle="tab">管理员登录</a></li>
 		</ul>
 
 		<div id="loginTabContent" class="tab-content">
-			<div class="tab-pane fade in active" id="teacher">
-				<div class="container">
-					<div class="row vertical-center">
-						<div class="exam-login">
-							<h3>
-								<img class="img-circle" src="assets/img/exam-teacher.png" />
-								教师登录
-							</h3>
+			<div class="tab-pane active" id="student">
+				<div class="exam-info">
+					<s:if test="#application.exam==null">
+						<h4>当前没有进行中的考试，不能登录。</h4>
+					</s:if>
+					<s:else>
+						<h4><strong><s:property value="#application.exam" /></strong> 正在进行中，请输入学号和姓名登录。</h4>
+					</s:else>
+				</div>
 
-							<form class="exam-form" action="teacher_login" method="post">
-								<p>
-									<input type="text" name="name" placeholder="用户名" /> <br /> <input
-										type="password" name="pass" placeholder="口令" />
-								</p>
-								<p>
+				<s:actionerror/>
+
+				<div class="row vertical-center">
+					<div class="exam-login">
+						<h3>
+							<img class="img-circle" src="assets/img/exam-student.png" alt="学生" />
+							学生登录
+						</h3>
+
+						<form class="exam-form" action="student_login" method="post">
+							<p>
+								<input type="text" name="sno" placeholder="学号" required />
+								<br />
+								<input type="text" name="sname" placeholder="姓名" required />
+							</p>
+							<p>
+								<s:if test="#application.exam!=null">
 									<input type="submit" class="btn btn-primary" value="登录"
 										style="width: 100%" />
-								</p>
-							</form>
-						</div>
+								</s:if>
+								<s:else>
+									<input type="submit" class="btn disabled" onclick="return false" value="登录"
+										style="width: 100%" />
+								</s:else>
+							</p>
+						</form>
 					</div>
 				</div>
 			</div>
-			<div class="tab-pane fade in active" id="admin">
-				<div class="container">
-					<div class="row vertical-center">
-						<div class="exam-login">
-							<h3>
-								<img class="img-circle" src="assets/img/exam-admin.png" />
-								管理员登录
-							</h3>
 
-							<form class="exam-form" action="admin_login" method="post">
-								<p>
-									<input type="text" name="name" placeholder="用户名" /> <br /> <input
-										type="password" name="pass" placeholder="口令" />
-								</p>
-								<p>
-									<input type="submit" class="btn btn-primary" value="登录"
-										style="width: 100%" />
-								</p>
-							</form>
-						</div>
+			<div class="tab-pane" id="teacher">
+				<div class="row vertical-center">
+					<div class="exam-login">
+						<h3>
+							<img class="img-circle" src="assets/img/exam-teacher.png" alt="教师" />
+							教师登录
+						</h3>
+
+						<form class="exam-form" action="teacher_login" method="post">
+							<p>
+								<input type="text" name="name" placeholder="用户名" required />
+								<br />
+								<input type="password" name="pass" placeholder="口令" required />
+							</p>
+							<p>
+								<input type="submit" class="btn btn-primary" value="登录"
+									style="width: 100%" />
+							</p>
+						</form>
 					</div>
 				</div>
 			</div>
-			<div class="tab-pane fade in active" id="student">
-				<div class="container">
-					<div class="exam-info">
-						<s:if test="#application.exam==null">
-							<h4>当前没有进行中的考试，不能登录。</h4>
-						</s:if>
-						<s:else>
-							<h4><strong><s:property value="#application.exam" /></strong>正在进行中，请输入学号和姓名登录。</h4>
-						</s:else>
-					</div>
 
-						<s:actionerror/>
-					<div class="row vertical-center">
-						<div class="exam-login">
-							<h3>
-								<img class="img-circle" src="assets/img/exam-student.png" />
-								学生登录
-							</h3>
+			<div class="tab-pane" id="admin">
+				<div class="row vertical-center">
+					<div class="exam-login">
+						<h3>
+							<img class="img-circle" src="assets/img/exam-admin.png" alt="管理员" />
+							管理员登录
+						</h3>
 
-							<form class="exam-form" action="student_login" method="post">
-								<p>
-									<input type="text" name="sno" placeholder="学号" />
-									<br />
-									<input type="text" name="sname" placeholder="姓名" />
-								</p>
-								<p>
-									<s:if test="#application.exam!=null">
-										<input type="submit" class="btn btn-primary" value="登录"
-											style="width: 100%" />
-									</s:if>
-									<s:else>
-										<input type="submit" class="btn disabled" onclick="return false" value="登录"
-											style="width: 100%" />
-									</s:else>
-								</p>
-							</form>
-						</div>
+						<form class="exam-form" action="admin_login" method="post">
+							<p>
+								<input type="text" name="name" placeholder="用户名" required />
+								<br />
+								<input type="password" name="pass" placeholder="口令" required />
+							</p>
+							<p>
+								<input type="submit" class="btn btn-primary" value="登录"
+									style="width: 100%" />
+							</p>
+						</form>
 					</div>
 				</div>
 			</div>

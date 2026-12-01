@@ -7,5 +7,6 @@
 	<script src="assets/js/bootstrap.min.js"></script>
 	<script src="assets/js/bootstrap-datetimepicker.js"></script>
 	<script src="assets/js/locales/bootstrap-datetimepicker.zh-CN.js"></script>
+	<script src="assets/js/legacy-ui.js"></script>
 </body>
 </html>

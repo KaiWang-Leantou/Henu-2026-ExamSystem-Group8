@@ -30,7 +30,7 @@
 			<td><s:if test="ecleared!=null && ecleared"><i class="icon-ok"></i></s:if></td>
 			<td>
 				<s:if test="(eactive!=null && eactive)">
-					<a class="btn btn-primary" href="teacher_exam_finish?id=<s:property value="id" />"><i class="icon-off"></i>停止考试</a>
+					<a class="btn btn-primary" href="teacher_exam_finish?id=<s:property value="id" />" data-confirm="确定结束本场考试吗？结束后学生将不能再提交答案。"><i class="icon-off"></i>停止考试</a>
 				</s:if>
 				<s:if test="(ecleared==null || !ecleared) && (efinish!=null && efinish)">
 					<a class="btn" target="_blank" title="打包下载答卷" href="teacher_exam_zip?eid=<s:property value="id" />"><i class="icon-download-alt"></i></a>
@@ -41,10 +41,10 @@
 --%>				</s:if>
 				<s:if test="#application.config.candelete">
 					<s:if test="(ecleared==null || !ecleared) && (earchived!=null && earchived)">
-						<a class="btn" href="teacher_exam_clear?id=<s:property value="id" />"><i class="icon-remove-sign"></i> 清理</a>
+						<a class="btn" href="teacher_exam_clear?id=<s:property value="id" />" data-confirm="清理将删除本场考试的学生、登录绑定、提交记录和提交文件，且不可恢复。请确认已打包下载答卷。"><i class="icon-remove-sign"></i> 清理</a>
 					</s:if>
 					<s:if test="ecleared!=null && ecleared">
-						<a class="btn" href="teacher_exam_delete?id=<s:property value="id" />"><i class="icon-trash"></i> 删除</a>
+						<a class="btn" href="teacher_exam_delete?id=<s:property value="id" />" data-confirm="确定删除这场已清理的考试吗？删除后考试记录将不可恢复。"><i class="icon-trash"></i> 删除</a>
 					</s:if>
 				</s:if>
 			</td>

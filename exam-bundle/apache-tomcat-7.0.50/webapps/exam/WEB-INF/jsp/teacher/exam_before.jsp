@@ -55,6 +55,7 @@
 <script type="text/javascript">
 $("#datetimepicker").datetimepicker({
     format: "yyyy-mm-dd hh:ii",
+    linkFormat: "yyyy-mm-ddThh:ii:ss",
     autoclose: true,
     todayBtn: true,
     minuteStep: 10,

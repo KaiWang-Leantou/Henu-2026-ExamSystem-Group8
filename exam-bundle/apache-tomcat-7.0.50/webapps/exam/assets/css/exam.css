@@ -13,7 +13,7 @@
     -moz-border-radius: 6px;
     border-radius: 6px;
     height:0px;
-	padding-bottom:30% 
+	padding-bottom:30%;
 }
 
 .exam-alert {
@@ -34,12 +34,10 @@
     border-radius: 6px;
 }
 
+/* 学生通知：显示在页头下方，避免固定定位遮挡操作按钮 */
 .exam-notify {
-	margin-right:50px;
-	margin-left:50px;
-    color: red;
-	position: fixed;
-	bottom: 10px
+    margin: 12px 0 18px;
+    color: inherit;
 }
 
 .exam-login {
@@ -64,4 +62,80 @@
 	top: 60%;
 	left: 50%;
 	transform: translate(-50%, -50%);
+}
+
+/* ============================================================
+ * 学生端页面补充（沿用 Bootstrap 2.1 原有视觉风格）
+ * ============================================================ */
+.exam-form h3,
+.exam-form h4 {
+    margin-top: 0;
+}
+
+.exam-form .help-block {
+    margin-bottom: 0;
+}
+
+.exam-form p:last-child {
+    margin-bottom: 0;
+}
+
+.exam-notify .alert {
+    margin-bottom: 0;
+}
+
+.exam-notify .alert h4 {
+    margin-top: 0;
+}
+
+.exam-notify .alert p:last-child {
+    margin-bottom: 0;
+}
+
+.center {
+    text-align: center;
+}
+
+.exam-notify:empty {
+    display: none;
+}
+
+/* 登录页小屏：取消绝对居中，避免登录卡片水平溢出 */
+@media (max-width: 767px) {
+    .vertical-center {
+        position: static;
+        top: auto;
+        left: auto;
+        transform: none;
+        margin: 20px auto;
+    }
+
+    .exam-login {
+        max-width: 320px;
+        margin: 0 auto;
+    }
+
+    .login-page .container {
+        display: block;
+        width: auto;
+        padding-left: 15px;
+        padding-right: 15px;
+    }
+
+    .login-page .row {
+        display: block;
+    }
+
+    .login-page .vertical-center {
+        position: static;
+        top: auto;
+        left: auto;
+        transform: none;
+        margin: 20px auto;
+    }
+
+    .login-page .exam-login {
+        max-width: 320px;
+        margin: 0 auto;
+    }
 }

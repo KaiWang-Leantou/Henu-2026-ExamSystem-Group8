@@ -73,7 +73,7 @@
 						<td><s:property value="sno" /></td>
 						<td><s:property value="sname" /></td>
 						<td><s:property value="sclass" /></td>
-						<td><a href="teacher_student_delete?eid=<s:property value="eid"/>&id=<s:property value="id" />"><i
+						<td><a href="teacher_student_delete?eid=<s:property value="eid"/>&id=<s:property value="id" />" data-confirm="确定从本次考试名单中删除该学生吗？删除后该学生将不能登录。"><i
 								class="icon-trash" title="删除"></i></a></td>
 					</tr>
 				</s:iterator>

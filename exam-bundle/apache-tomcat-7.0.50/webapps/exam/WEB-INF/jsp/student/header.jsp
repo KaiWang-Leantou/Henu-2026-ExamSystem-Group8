@@ -25,7 +25,7 @@ body {
 <link href="assets/css/bootstrap-responsive.css" rel="stylesheet">
 
 <!-- le html5 shim, for ie6-8 support of html5 elements -->
-<!--[if lt ie 9]>
+<!--[if lt IE 9]>
   <script src="http://html5shim.googlecode.com/svn/trunk/html5.js"></script>
   <![endif]-->
 </head>
@@ -53,5 +53,10 @@ body {
 
 	<div class="container">
 		<h1>
-			<img src="assets/img/exam-student.png" /> <s:property value="#application.exam" /> 上机考试中...
+			<img src="assets/img/exam-student.png" alt="学生" /> <s:property value="#application.exam" /> 上机考试中...
 		</h1>
+		<p class="muted">
+			<i class="icon-info-sign"></i> 请按考试要求下载试卷、上传答案；考试结束前可以多次提交。
+		</p>
+
+		<sj:div cssClass="exam-notify" href="student_notify.action" updateFreq="3000" />
