@@ -14,26 +14,52 @@
 # ============================================================
 set -uo pipefail
 
-CATALINA_HOME="${CATALINA_HOME:-$HOME/apache-tomcat-7.0.50}"
+# ---------- 定位 CATALINA_HOME（与 start.sh 一致）----------
+if [ -z "${CATALINA_HOME:-}" ]; then
+    SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+    REPO_ROOT="$(dirname "$SCRIPT_DIR")"
+    for cand in \
+        "$REPO_ROOT/exam-bundle/apache-tomcat-7.0.50" \
+        "$HOME/apache-tomcat-7.0.50"
+    do
+        if [ -d "$cand" ]; then
+            CATALINA_HOME="$cand"
+            break
+        fi
+    done
+    : "${CATALINA_HOME:=$HOME/apache-tomcat-7.0.50}"
+fi
+CATALINA_HOME="$(cd "$CATALINA_HOME" 2>/dev/null && pwd || echo "$CATALINA_HOME")"
+
+# ---------- JAVA_HOME（优先 JDK 根目录）----------
+if [ -z "${JAVA_HOME:-}" ]; then
+    JAVA_BIN="$(command -v javac || command -v java || true)"
+    if [ -n "$JAVA_BIN" ]; then
+        JAVA_HOME="$(dirname "$(dirname "$(readlink -f "$JAVA_BIN")")")"
+        if [ "$(basename "$JAVA_HOME")" = "jre" ]; then
+            JAVA_HOME="$(dirname "$JAVA_HOME")"
+        fi
+    fi
+fi
+export JAVA_HOME
 
 echo "============================================================"
 echo " 上机考试系统 —— 停止"
 echo "============================================================"
+echo "  CATALINA_HOME: $CATALINA_HOME"
 echo
 
 # ---------- 1. 停止 Tomcat ----------
 echo "[1/4] 停止 Tomcat ..."
 if [ ! -d "$CATALINA_HOME" ]; then
     echo "      [SKIP] 找不到 $CATALINA_HOME"
+elif [ ! -f "$CATALINA_HOME/bin/shutdown.sh" ]; then
+    echo "      [SKIP] 不是有效的 Tomcat 目录"
 else
-    if [ -x "$CATALINA_HOME/bin/shutdown.sh" ]; then
-        JAVA_BIN="$(command -v java || true)"
-        if [ -z "${JAVA_HOME:-}" ] && [ -n "$JAVA_BIN" ]; then
-            JAVA_HOME="$(dirname "$(dirname "$(readlink -f "$JAVA_BIN")")")"
-        fi
-        export JAVA_HOME
-        "$CATALINA_HOME/bin/shutdown.sh" 2>/dev/null || true
+    if [ ! -x "$CATALINA_HOME/bin/shutdown.sh" ]; then
+        chmod +x "$CATALINA_HOME"/bin/*.sh 2>/dev/null || true
     fi
+    "$CATALINA_HOME/bin/shutdown.sh" 2>/dev/null || true
 
     # 等待 8080 释放（最多 30 秒）
     for i in $(seq 1 30); do
@@ -47,14 +73,14 @@ else
     if ss -lnt 2>/dev/null | grep -q ':8080'; then
         echo "      正常关闭超时，尝试结束进程 ..."
         PIDS="$(ps -ef | grep '[c]atalina' | awk '{print $2}')"
-        if [ -n "$PIDS" ]; then
+        if [ -n "${PIDS:-}" ]; then
             echo "      kill -15 $PIDS"
             kill -15 $PIDS 2>/dev/null || true
             sleep 5
         fi
         if ss -lnt 2>/dev/null | grep -q ':8080'; then
             PIDS="$(ps -ef | grep '[c]atalina' | awk '{print $2}')"
-            if [ -n "$PIDS" ]; then
+            if [ -n "${PIDS:-}" ]; then
                 echo "      仍然占用，kill -9"
                 kill -9 $PIDS 2>/dev/null || true
                 sleep 2
@@ -121,7 +147,7 @@ echo
 echo " ⚠ 顺序不要颠倒：先停实例、再 End Lab。"
 echo "============================================================"
 
-# 全文最后再兜底检查一次，避免误判
+# 最后兜底：还有端口在监听就返回非 0，避免误停实例
 if ss -lnt 2>/dev/null | grep -qE ':8080|:3306'; then
     echo
     echo "!!! 警告：仍有端口在监听，请先解决再停 EC2 实例，否则可能损坏数据库 !!!"
