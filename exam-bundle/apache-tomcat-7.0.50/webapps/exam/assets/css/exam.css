@@ -1,67 +1,125 @@
-.exam-form {
-    padding: 20px;
-    background-color: #EEE;
-    -webkit-border-radius: 6px;
-    -moz-border-radius: 6px;
-    border-radius: 6px;
+/* ============================================================
+ * 上机考试系统 · 页面级补充样式
+ * 通用组件、配色、布局见 theme.css
+ * 约定：UTF-8 / LF
+ * ============================================================ */
+
+/* 考试元信息条：用于列表/详情中的时间、创建人、状态 */
+.exam-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 16px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
 }
 
-.exam-desc {
-    padding: 20px;
-    background-color: #EEE;
-    -webkit-border-radius: 6px;
-    -moz-border-radius: 6px;
-    border-radius: 6px;
-    height:0px;
-	padding-bottom:30% 
+.exam-meta__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
 }
 
-.exam-alert {
-    padding: 10px;
-    background-color: #222;
-    color: #EEE;
-    -webkit-border-radius: 6px;
-    -moz-border-radius: 6px;
-    border-radius: 6px;
+.exam-meta__item i {
+  color: #94a3b8;
 }
 
-.exam-info {
-    padding: 10px;
-    background-color: #555;
-    color: #FFF;
-    -webkit-border-radius: 6px;
-    -moz-border-radius: 6px;
-    border-radius: 6px;
+/* 一个单元格内堆叠多个状态徽标 */
+.status-stack {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
 }
 
-.exam-notify {
-	margin-right:50px;
-	margin-left:50px;
-    color: red;
-	position: fixed;
-	bottom: 10px
+/* 操作列按钮组 */
+.action-stack {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
 }
 
-.exam-login {
-    padding: 20px;
-    background-color: #CCC;
-    -webkit-border-radius: 6px;
-    -moz-border-radius: 6px;
-    border-radius: 6px;
+/* 表单卡片里的紧凑说明 */
+.form-hint-list {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--muted);
+  font-size: 13px;
 }
 
-.container{
-	display:table;
+.form-hint-list li {
+  margin-bottom: 4px;
 }
 
-.row{
-	display: table-cell;
-	vertical-align: middle;
+/* 考试编辑页：当前试卷 / 学生人数 / 开启状态 */
+.info-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  padding: 11px 13px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: #f8fafc;
+  font-size: 13px;
 }
 
-.vertical-center{
-	position: absolute;
-	top: 60%;
-	left: 50%;
-	transform: translate(-50%, -50%);
+.info-line strong {
+  color: var(--text);
+}
+
+.info-line + .info-line {
+  margin-top: 9px;
+}
+
+/* 开始考试区域 */
+.start-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.start-panel .btn-lg {
+  align-self: flex-start;
+}
+
+/* 分页所在行 */
+.pager-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+/* 学生名单表格的底部留白 */
+.student-table {
+  margin-top: 2px;
+}
+
+/* 通知管理：通知内容列 */
+.notice-cell {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* 登录页小屏时隐藏品牌区的装饰圆 */
+@media (max-width: 560px) {
+  .login-hero::after {
+    display: none;
+  }
+}
+
+/* 错误页操作区 */
+.error-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 18px;
 }

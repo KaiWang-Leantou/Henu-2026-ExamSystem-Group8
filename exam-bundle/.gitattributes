@@ -25,6 +25,7 @@
 *.jsp   text eol=lf
 *.java  text eol=lf
 *.html  text eol=lf
+*.svg   text eol=lf
 *.css   text eol=lf
 *.js    text eol=lf
 

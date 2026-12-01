@@ -250,9 +250,37 @@ set JAVA_HOME=%~dp0Java\jdk1.7.0_15
 3. 不要用记事本编辑这些文件（会改编码、加 BOM、把 CRLF 变 LF）
 4. 用 VS Code 打开时，右下角应显示 `UTF-8` 和 `CRLF`
 
+### 前端界面（2026-12 更新）
+
+前端仍为项目原有的 **JSP + Struts2 服务端渲染**，本次只重构视图层，没有引入 Vue/Vite 或任何 npm 依赖：
+
+> 当前进度：登录页与教师端已完成本阶段重构；学生端、管理员端页面将在后续提交中继续完善。
+
+| 文件 | 说明 |
+|---|---|
+| `assets/css/theme.css` | 统一设计系统：配色、排版、页头导航、卡片、表格、表单、按钮、状态、弹窗、通知、响应式 |
+| `assets/css/exam.css` | 页面级补充样式（旧版的 `display:table`、固定高度、绝对定位等 hack 已移除） |
+| `assets/js/app.js` | 导航高亮、移动端菜单、登录标签页、二次确认、口令校验、文件名显示、日期必填、防重复提交 |
+| `assets/img/favicon.svg` | 站点图标 |
+| `WEB-INF/jsp/{admin,teacher,student}/header.jsp` | 三种角色的统一页头、导航、用户菜单与修改口令弹窗 |
+| `WEB-INF/jsp/teacher/pagination.jsp` | 学生名单分页组件 |
+
+开发约束：
+
+- 只改 `WEB-INF/jsp/**`、`assets/css/**`、`assets/js/**`、`assets/img/**` 和文档；
+  **不要改** `WEB-INF/classes/**`、`struts.xml`、`web.xml`、`applicationContext.xml`、MySQL 脚本、bat。
+- 保留所有 Struts action 名、表单字段名、`enctype`、GET/POST 方式和登录/IP 绑定规则。
+- 页面不使用外部 CDN；图标沿用项目自带的 Glyphicons 雪碧图，离线可用。
+- 危险操作统一加 `data-confirm="提示文字"`，由 `app.js` 弹确认框；需要防重复提交的表单加 `data-once`。
+- 目标浏览器为 Chrome / Edge 90+；不支持 IE。
+- 详细组件用法、页面/action 对照和自测清单见 [`docs/frontend-ui.md`](docs/frontend-ui.md)。
+
+修改界面后的最小自测：启动 `start.bat`，用 `admin / 123456` 登录，检查登录页三个身份面板、教师端考前/考中/考后页面、学生端下载/上传/通知，以及管理员端教师管理与系统配置；同时确认浏览器控制台无 JS 错误。
+
 ### 关于版本管理
 
 - `data/`（MySQL 数据目录）**不提交**，每人本地初始化生成；
+- `WEB-INF/incoming/`（教师试卷、学生答卷等上传文件）**不提交**，属于运行时数据；
 - `exam.sql`、6 个 bat、`my.ini` **必须提交**——这正是新人能一键跑起来的前提；
 - `WEB-INF/classes` 与 `WEB-INF/lib` 已在 `.gitignore` 里做了例外，编译产物可以正常提交；
 - `.gitattributes` 强制 `*.bat` 使用 CRLF 换行（**否则 cmd 解析批处理会错行，脚本直接跑不起来**）。
