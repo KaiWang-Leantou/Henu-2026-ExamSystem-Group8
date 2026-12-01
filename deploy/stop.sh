@@ -111,11 +111,22 @@ else
     echo "      本来就没运行"
 fi
 
-echo -n "      验证状态: "
-STATE="$(systemctl is-active mariadb 2>/dev/null || echo unknown)"
-echo "$STATE"
-if [ "$STATE" != "inactive" ] && [ "$STATE" != "failed" ] && [ "$STATE" != "unknown" ]; then
-    echo "      [WARN] MariaDB 仍在运行，请执行： sudo systemctl status mariadb"
+# 注意：systemctl is-active 在服务停止时会输出 inactive，但退出码是 3（非 0）。
+# 这里不能用 "|| echo unknown"，否则会把 inactive 和 unknown 两行都拼进变量，
+# 导致后面的比较永远不相等、误报"仍在运行"。正确做法是只取第一行。
+STATE="$(systemctl is-active mariadb 2>/dev/null || true)"
+STATE="${STATE%%$'\n'*}"
+if [ -z "$STATE" ]; then
+    STATE="unknown"
+fi
+
+echo "      验证状态: $STATE"
+if [ "$STATE" = "inactive" ]; then
+    echo "      MariaDB 已停止 OK"
+elif [ "$STATE" = "failed" ]; then
+    echo "      [WARN] MariaDB 处于 failed 状态，请执行： sudo systemctl status mariadb"
+else
+    echo "      [WARN] MariaDB 状态异常（$STATE），请执行： sudo systemctl status mariadb"
 fi
 
 echo -n "      验证 3306: "
