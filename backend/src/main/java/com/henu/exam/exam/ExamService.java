@@ -14,6 +14,9 @@ import com.henu.exam.entity.ExamStudent;
 import com.henu.exam.exam.dto.ExamCreateRequest;
 import com.henu.exam.exam.dto.ExamUpdateRequest;
 import com.henu.exam.exam.dto.ExamVO;
+import com.henu.exam.entity.FileAsset;
+import com.henu.exam.file.FileAssetService;
+import com.henu.exam.file.FileStorageService;
 import com.henu.exam.mapper.ExamMapper;
 import com.henu.exam.mapper.ExamStudentMapper;
 import org.slf4j.Logger;
@@ -29,12 +32,17 @@ public class ExamService {
     private final ExamMapper examMapper;
     private final ExamStudentMapper examStudentMapper;
     private final AdminConfigService configService;
+    private final FileAssetService fileAssetService;
+    private final FileStorageService fileStorageService;
 
     public ExamService(ExamMapper examMapper, ExamStudentMapper examStudentMapper,
-                       AdminConfigService configService) {
+                       AdminConfigService configService, FileAssetService fileAssetService,
+                       FileStorageService fileStorageService) {
         this.examMapper = examMapper;
         this.examStudentMapper = examStudentMapper;
         this.configService = configService;
+        this.fileAssetService = fileAssetService;
+        this.fileStorageService = fileStorageService;
     }
 
     public PageResult<ExamVO> page(Long teacherId, boolean admin, int page, int size,
@@ -120,6 +128,11 @@ public class ExamService {
         if (status != ExamStatus.DRAFT && status != ExamStatus.ARCHIVED) {
             throw new BusinessException(409, "只有草稿或已归档的考试可以删除");
         }
+        // 先删磁盘文件与元数据，再删名单与考试
+        for (FileAsset asset : fileAssetService.listByExam(id)) {
+            fileStorageService.deleteQuietly(asset.getStoredPath());
+        }
+        fileAssetService.deleteByExam(id);
         examStudentMapper.delete(new LambdaQueryWrapper<ExamStudent>()
                 .eq(ExamStudent::getExamId, id));
         examMapper.deleteById(id);
@@ -181,6 +194,20 @@ public class ExamService {
         log.info("考试结束: id={}", id);
     }
 
+    /** 结束后的考试可以归档，归档后才能删除。 */
+    @Transactional
+    public void archive(Long id, Long teacherId, boolean admin) {
+        Exam exam = getOwned(id, teacherId, admin);
+        ExamStatus status = ExamStatus.of(exam.getStatus());
+        if (status == ExamStatus.RUNNING) {
+            throw new BusinessException(409, "考试还在进行中，请先结束");
+        }
+        if (status != ExamStatus.FINISHED && status != ExamStatus.GRADING
+                && status != ExamStatus.DONE) {
+            throw new BusinessException(409, "当前状态不能归档：" + ExamVO.labelOfStatus(exam.getStatus()));
+        }
+        updateStatus(id, ExamStatus.ARCHIVED, null);
+    }
     private void updateStatus(Long id, ExamStatus status, Long runningFlag) {
         LambdaUpdateWrapper<Exam> update = new LambdaUpdateWrapper<Exam>()
                 .eq(Exam::getId, id)

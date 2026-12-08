@@ -122,6 +122,13 @@ public class TeacherExamController {
         return ApiResult.ok();
     }
 
+    @PostMapping("/{id}/archive")
+    public ApiResult<Void> archive(@PathVariable Long id, HttpServletRequest http) {
+        examService.archive(id, uid(http), isAdmin(http));
+        auditService.log(http, uid(http), SessionUtils.role(http),
+                "EXAM_ARCHIVE", String.valueOf(id), null);
+        return ApiResult.ok();
+    }
     // ---------- 名单 ----------
 
     @GetMapping("/{id}/students")

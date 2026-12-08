@@ -33,6 +33,9 @@ mybatis-plus:
       id-type: auto
 
 exam:
+  file:
+    # 上传文件根目录（与程序解耦，重装不丢）
+    root: ./data/exam
   ip-binding:
     # true = 严格一对一（正式考试）；false = 只记录不拦截（公网演示）
     enabled: true

@@ -97,6 +97,10 @@ export function examStart(id: number) {
   return request.post<never, void>(`/teacher/exams/${id}/start`)
 }
 
+export function examArchive(id: number) {
+  return request.post<never, void>(`/teacher/exams/${id}/archive`)
+}
+
 export function examFinish(id: number) {
   return request.post<never, void>(`/teacher/exams/${id}/finish`)
 }

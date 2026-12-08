@@ -3,6 +3,7 @@ import { onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
+  examArchive,
   examCreate,
   examDelete,
   examFinish,
@@ -143,8 +144,8 @@ async function submit() {
   }
 }
 
-async function act(row: ExamVO, kind: 'ready' | 'start' | 'finish') {
-  const text = { ready: '置为就绪', start: '开始考试', finish: '结束考试' }[kind]
+async function act(row: ExamVO, kind: 'ready' | 'start' | 'finish' | 'archive') {
+  const text = { ready: '置为就绪', start: '开始考试', finish: '结束考试', archive: '归档' }[kind]
   try {
     await ElMessageBox.confirm(`确定对「${row.title}」执行「${text}」？`, text, {
       type: kind === 'finish' ? 'warning' : 'info'
@@ -155,6 +156,7 @@ async function act(row: ExamVO, kind: 'ready' | 'start' | 'finish') {
   try {
     if (kind === 'ready') await examReady(row.id)
     else if (kind === 'start') await examStart(row.id)
+    else if (kind === 'archive') await examArchive(row.id)
     else await examFinish(row.id)
     ElMessage.success(`${text}成功`)
     await load()
@@ -245,7 +247,15 @@ onMounted(load)
               结束
             </el-button>
             <el-button
-              v-if="row.status === 'DRAFT'"
+              v-if="row.status === 'FINISHED' || row.status === 'DONE' || row.status === 'GRADING'"
+              link
+              type="warning"
+              @click="act(row, 'archive')"
+            >
+              归档
+            </el-button>
+            <el-button
+              v-if="row.status === 'DRAFT' || row.status === 'ARCHIVED'"
               link
               type="danger"
               @click="remove(row)"
