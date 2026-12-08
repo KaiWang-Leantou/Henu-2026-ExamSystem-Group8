@@ -35,17 +35,23 @@ public class ExamService {
     private final FileAssetService fileAssetService;
     private final FileStorageService fileStorageService;
     private final com.henu.exam.mapper.BindingMapper bindingMapper;
+    private final com.henu.exam.mapper.ExamQuestionMapper examQuestionMapper;
+    private final com.henu.exam.mapper.QuestionMapper questionMapper;
 
     public ExamService(ExamMapper examMapper, ExamStudentMapper examStudentMapper,
                        AdminConfigService configService, FileAssetService fileAssetService,
                        FileStorageService fileStorageService,
-                       com.henu.exam.mapper.BindingMapper bindingMapper) {
+                       com.henu.exam.mapper.BindingMapper bindingMapper,
+                       com.henu.exam.mapper.ExamQuestionMapper examQuestionMapper,
+                       com.henu.exam.mapper.QuestionMapper questionMapper) {
         this.examMapper = examMapper;
         this.examStudentMapper = examStudentMapper;
         this.configService = configService;
         this.fileAssetService = fileAssetService;
         this.fileStorageService = fileStorageService;
         this.bindingMapper = bindingMapper;
+        this.examQuestionMapper = examQuestionMapper;
+        this.questionMapper = questionMapper;
     }
 
     public PageResult<ExamVO> page(Long teacherId, boolean admin, int page, int size,
@@ -138,6 +144,10 @@ public class ExamService {
         fileAssetService.deleteByExam(id);
         bindingMapper.delete(new LambdaQueryWrapper<com.henu.exam.entity.Binding>()
                 .eq(com.henu.exam.entity.Binding::getExamId, id));
+        examQuestionMapper.delete(new LambdaQueryWrapper<com.henu.exam.entity.ExamQuestion>()
+                .eq(com.henu.exam.entity.ExamQuestion::getExamId, id));
+        questionMapper.delete(new LambdaQueryWrapper<com.henu.exam.entity.Question>()
+                .eq(com.henu.exam.entity.Question::getExamId, id));
         examStudentMapper.delete(new LambdaQueryWrapper<ExamStudent>()
                 .eq(ExamStudent::getExamId, id));
         examMapper.deleteById(id);
@@ -153,6 +163,14 @@ public class ExamService {
                 .eq(ExamStudent::getExamId, id));
         if (students == null || students == 0) {
             throw new BusinessException(422, "请先导入考生名单");
+        }
+        if (!"FILE".equals(exam.getMode())) {
+            Long questionCount = examQuestionMapper.selectCount(
+                    new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<com.henu.exam.entity.ExamQuestion>()
+                            .eq(com.henu.exam.entity.ExamQuestion::getExamId, id));
+            if (questionCount == null || questionCount == 0) {
+                throw new BusinessException(422, "在线考试请先组卷（至少一道题）");
+            }
         }
         updateStatus(id, ExamStatus.READY, null);
     }
@@ -199,6 +217,15 @@ public class ExamService {
         log.info("考试结束: id={}", id);
     }
 
+    /** 就绪后想改卷子，可以退回草稿。 */
+    @Transactional
+    public void backToDraft(Long id, Long teacherId, boolean admin) {
+        Exam exam = getOwned(id, teacherId, admin);
+        if (ExamStatus.of(exam.getStatus()) != ExamStatus.READY) {
+            throw new BusinessException(409, "只有已就绪的考试可以退回草稿");
+        }
+        updateStatus(id, ExamStatus.DRAFT, null);
+    }
     /** 结束后的考试可以归档，归档后才能删除。 */
     @Transactional
     public void archive(Long id, Long teacherId, boolean admin) {

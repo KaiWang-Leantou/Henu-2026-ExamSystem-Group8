@@ -122,6 +122,14 @@ public class TeacherExamController {
         return ApiResult.ok();
     }
 
+    @PostMapping("/{id}/draft")
+    public ApiResult<Void> backToDraft(@PathVariable Long id, HttpServletRequest http) {
+        examService.backToDraft(id, uid(http), isAdmin(http));
+        auditService.log(http, uid(http), SessionUtils.role(http),
+                "EXAM_DRAFT", String.valueOf(id), null);
+        return ApiResult.ok();
+    }
+
     @PostMapping("/{id}/archive")
     public ApiResult<Void> archive(@PathVariable Long id, HttpServletRequest http) {
         examService.archive(id, uid(http), isAdmin(http));
