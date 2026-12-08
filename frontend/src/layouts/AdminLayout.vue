@@ -1,12 +1,24 @@
 <script setup lang="ts">
+import { onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { logout } from '@/api/auth'
 import { useUserStore } from '@/stores/user'
+import ChangePasswordDialog from '@/components/ChangePasswordDialog.vue'
 
 const route = useRoute()
 const router = useRouter()
 const user = useUserStore()
+
+const pwdVisible = ref(false)
+const pwdForce = ref(false)
+
+onMounted(() => {
+  if (user.mustChangePass) {
+    pwdForce.value = true
+    pwdVisible.value = true
+  }
+})
 
 const menus = [
   { path: '/admin/teachers', label: '教师管理' },
@@ -22,6 +34,11 @@ async function onLogout() {
   }
   user.clear()
   ElMessage.success('已退出登录')
+  router.push('/login')
+}
+
+function onPwdChanged() {
+  user.clear()
   router.push('/login')
 }
 </script>
@@ -43,6 +60,7 @@ async function onLogout() {
         <div class="admin-user">
           <el-tag size="small" type="info">{{ user.roleLabel }}</el-tag>
           <span class="admin-name">{{ user.displayName }}</span>
+          <el-button size="small" @click="pwdForce = false; pwdVisible = true">修改口令</el-button>
           <el-button size="small" @click="onLogout">退出</el-button>
         </div>
       </el-header>
@@ -51,6 +69,12 @@ async function onLogout() {
         <router-view />
       </el-main>
     </el-container>
+
+    <ChangePasswordDialog
+      v-model="pwdVisible"
+      :force="pwdForce"
+      @success="onPwdChanged"
+    />
   </el-container>
 </template>
 
