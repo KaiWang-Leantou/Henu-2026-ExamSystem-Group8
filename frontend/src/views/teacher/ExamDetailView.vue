@@ -22,6 +22,7 @@ import {
   type FileItem
 } from '@/api/teacher'
 import PaperEditor from '@/components/PaperEditor.vue'
+import GradingPanel from '@/components/GradingPanel.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -518,6 +519,11 @@ onMounted(async () => {
               </template>
             </el-table-column>
           </el-table>
+        </el-tab-pane>
+
+        <!-- 批阅与成绩 -->
+        <el-tab-pane label="批阅与成绩" name="grading">
+          <GradingPanel v-if="exam" :exam-id="examId" :exam="exam" :editable="canEdit" />
         </el-tab-pane>
 
         <!-- 文件导出 -->

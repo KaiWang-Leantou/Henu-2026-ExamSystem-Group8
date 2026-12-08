@@ -67,6 +67,18 @@ public class TeacherGradingController {
         return ApiResult.ok();
     }
 
+    @PutMapping("/scores/{studentId}")
+    public ApiResult<Void> setTotal(@PathVariable Long examId, @PathVariable Long studentId,
+                                    @RequestBody Map<String, String> body,
+                                    HttpServletRequest http) {
+        BigDecimal total = body.get("totalScore") == null || body.get("totalScore").isBlank()
+                ? BigDecimal.ZERO : new BigDecimal(body.get("totalScore"));
+        gradingService.setTotal(examId, studentId, total, body.get("comment"),
+                uid(http), SessionUtils.isAdmin(http));
+        auditService.log(http, uid(http), SessionUtils.role(http), "GRADE_TOTAL",
+                String.valueOf(examId), "student=" + studentId + ", total=" + total);
+        return ApiResult.ok();
+    }
     @GetMapping("/scores")
     public ApiResult<Map<String, Object>> scores(@PathVariable Long examId,
                                                  HttpServletRequest http) {

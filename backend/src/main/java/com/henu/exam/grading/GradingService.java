@@ -127,9 +127,11 @@ public class GradingService {
                 .eq(ExamQuestion::getExamId, examId)
                 .orderByAsc(ExamQuestion::getSortOrder));
         Map<Long, Question> questions = new LinkedHashMap<>();
-        for (Question q : questionMapper.selectBatchIds(
-                items.stream().map(ExamQuestion::getQuestionId).toList())) {
-            questions.put(q.getId(), q);
+        if (!items.isEmpty()) {
+            for (Question q : questionMapper.selectBatchIds(
+                    items.stream().map(ExamQuestion::getQuestionId).toList())) {
+                questions.put(q.getId(), q);
+            }
         }
         Map<Long, ExamStudent> students = new LinkedHashMap<>();
         for (ExamStudent s : examStudentMapper.selectList(
@@ -191,6 +193,25 @@ public class GradingService {
         }
     }
 
+    /** FILE 模式：直接给某学生总分。 */
+    @Transactional
+    public void setTotal(Long examId, Long studentId, BigDecimal total, String comment,
+                         Long teacherId, boolean admin) {
+        requireGradable(examId, teacherId, admin);
+        ExamStudent student = examStudentMapper.selectById(studentId);
+        if (student == null || !student.getExamId().equals(examId)) {
+            throw new BusinessException(404, "考生不存在");
+        }
+        BigDecimal value = total == null ? BigDecimal.ZERO : total;
+        if (value.signum() < 0) {
+            throw new BusinessException(422, "分数不能为负");
+        }
+        ExamStudent patch = new ExamStudent();
+        patch.setId(studentId);
+        patch.setTotalScore(value);
+        patch.setGradedAt(LocalDateTime.now());
+        examStudentMapper.updateById(patch);
+    }
     public Map<String, Object> scores(Long examId, Long teacherId, boolean admin) {
         Exam exam = examService.getOwned(examId, teacherId, admin);
         List<ExamStudent> students = examStudentMapper.selectList(
@@ -216,7 +237,9 @@ public class GradingService {
             row.put("sno", s.getSno());
             row.put("sname", s.getSname());
             row.put("status", s.getStatus());
-            row.put("totalScore", totals.getOrDefault(s.getId(), BigDecimal.ZERO));
+            BigDecimal autoTotal = totals.get(s.getId());
+            BigDecimal manual = s.getTotalScore() == null ? BigDecimal.ZERO : s.getTotalScore();
+            row.put("totalScore", autoTotal != null ? autoTotal : manual);
             row.put("submittedAt", s.getSubmittedAt());
             row.put("gradedAt", s.getGradedAt());
             rows.add(row);
@@ -240,8 +263,12 @@ public class GradingService {
         }
         List<ExamStudent> students = examStudentMapper.selectList(
                 new LambdaQueryWrapper<ExamStudent>().eq(ExamStudent::getExamId, examId));
+        boolean hasQuestions = examQuestionMapper.selectCount(
+                new LambdaQueryWrapper<ExamQuestion>().eq(ExamQuestion::getExamId, examId)) > 0;
         for (ExamStudent s : students) {
-            refreshTotal(examId, s.getId());
+            if (hasQuestions) {
+                refreshTotal(examId, s.getId());
+            }
         }
         markAllGraded(examId);
         updateExamStatus(examId, ExamStatus.DONE);

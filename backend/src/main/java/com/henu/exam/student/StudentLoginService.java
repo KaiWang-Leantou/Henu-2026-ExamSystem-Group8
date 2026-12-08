@@ -31,7 +31,10 @@ import org.springframework.stereotype.Service;
  * 1. 一场考试内，一个学号只能绑定一个 IP；
  * 2. 一场考试内，一个 IP 只能绑定一个学号；
  * 3. 换机器必须由教师解锁；
- * 4. 开关关闭（ip.binding.enabled=false）或 record-only 时只记录不拦截。
+ * 4. 开关关闭或 record-only 时只记录不拦截。
+ *
+ * 另外：如果当前没有进行中的考试，允许学生以"只读"方式登录自己最近参加过的考试，
+ * 用于查看成绩（此时不做 IP 绑定）。
  */
 @Service
 public class StudentLoginService {
@@ -52,45 +55,74 @@ public class StudentLoginService {
     }
 
     public LoginResponse login(StudentLoginRequest request, HttpServletRequest httpRequest) {
-        Exam exam = currentRunningExam();
-        if (exam == null) {
-            throw new BusinessException(422, "当前没有进行中的考试");
-        }
-        if (exam.getExamPass() != null && !exam.getExamPass().isBlank()
-                && !exam.getExamPass().equals(request.getExamPass())) {
-            throw new BusinessException(403, "考场口令不正确");
-        }
-
         String sno = request.getName().trim();
         String sname = request.getPassword() == null ? "" : request.getPassword().trim();
         if (sname.isEmpty()) {
             throw new BusinessException(422, "请输入姓名");
         }
-        ExamStudent student = examStudentMapper.selectOne(new LambdaQueryWrapper<ExamStudent>()
-                .eq(ExamStudent::getExamId, exam.getId())
-                .eq(ExamStudent::getSno, sno)
-                .eq(ExamStudent::getSname, sname)
-                .last("limit 1"));
-        if (student == null) {
-            throw new BusinessException(401, "学号或姓名不正确");
+
+        Exam running = currentRunningExam();
+        Exam exam;
+        ExamStudent student;
+        if (running != null) {
+            exam = running;
+            if (exam.getExamPass() != null && !exam.getExamPass().isBlank()
+                    && !exam.getExamPass().equals(request.getExamPass())) {
+                throw new BusinessException(403, "考场口令不正确");
+            }
+            student = findStudent(exam.getId(), sno, sname);
+            if (student == null) {
+                throw new BusinessException(401, "学号或姓名不正确");
+            }
+            bindIp(exam, student, httpRequest);
+        } else {
+            // 没有进行中的考试：允许查看最近参加过的考试（只读，不绑定 IP）
+            student = latestStudent(sno, sname);
+            if (student == null) {
+                throw new BusinessException(422, "当前没有进行中的考试");
+            }
+            exam = examMapper.selectById(student.getExamId());
+            if (exam == null) {
+                throw new BusinessException(422, "当前没有进行中的考试");
+            }
+            log.info("学生只读登录（无进行中考试）: sno={}, exam={}, status={}",
+                    sno, exam.getId(), exam.getStatus());
         }
 
+        writeSession(httpRequest, exam, student, IpUtils.getClientIp(httpRequest));
+        return new LoginResponse(Roles.STUDENT, student.getId(), student.getSno(),
+                student.getSname(), false);
+    }
+
+    private void bindIp(Exam exam, ExamStudent student, HttpServletRequest httpRequest) {
         String ip = IpUtils.getClientIp(httpRequest);
         if (ip == null || ip.isBlank()) {
             throw new BusinessException(403, "无法识别客户端 IP，请检查网络");
         }
-
         boolean enabled = configService.ipBindingEnabled();
         boolean strict = !"record-only".equalsIgnoreCase(configService.ipBindingMode());
         if (enabled) {
             enforceBinding(exam.getId(), student, ip, strict, httpRequest);
         } else {
-            log.info("IP 绑定已关闭，仅记录: exam={}, sno={}, ip={}", exam.getId(), sno, ip);
+            log.info("IP 绑定已关闭，仅记录: exam={}, sno={}, ip={}",
+                    exam.getId(), student.getSno(), ip);
         }
+    }
 
-        writeSession(httpRequest, exam, student, ip);
-        return new LoginResponse(Roles.STUDENT, student.getId(), student.getSno(),
-                student.getSname(), false);
+    private ExamStudent findStudent(Long examId, String sno, String sname) {
+        return examStudentMapper.selectOne(new LambdaQueryWrapper<ExamStudent>()
+                .eq(ExamStudent::getExamId, examId)
+                .eq(ExamStudent::getSno, sno)
+                .eq(ExamStudent::getSname, sname)
+                .last("limit 1"));
+    }
+
+    private ExamStudent latestStudent(String sno, String sname) {
+        return examStudentMapper.selectOne(new LambdaQueryWrapper<ExamStudent>()
+                .eq(ExamStudent::getSno, sno)
+                .eq(ExamStudent::getSname, sname)
+                .orderByDesc(ExamStudent::getExamId)
+                .last("limit 1"));
     }
 
     private void enforceBinding(Long examId, ExamStudent student, String ip, boolean strict,
@@ -123,10 +155,8 @@ public class StudentLoginService {
                 .last("limit 1"));
         if (byIp != null && !byIp.getStudentId().equals(student.getId())) {
             if (strict) {
-                throw new BusinessException(403,
-                        "本机已登录其他学号，一台机器只能登录一个学号");
+                throw new BusinessException(403, "本机已登录其他学号，一台机器只能登录一个学号");
             }
-            // record-only：只记录不拦截；但不建绑定，否则会撞 uk_bind_ip
             log.warn("同 IP 多学号（record-only，不建绑定）: ip={}, sno={}", ip, student.getSno());
             return;
         }
@@ -141,7 +171,6 @@ public class StudentLoginService {
         try {
             bindingMapper.insert(binding);
         } catch (DuplicateKeyException e) {
-            // 并发下可能已有人抢到同一 IP，或本学号被同时登录
             Binding again = bindingMapper.selectOne(new LambdaQueryWrapper<Binding>()
                     .eq(Binding::getExamId, examId)
                     .eq(Binding::getIp, ip)

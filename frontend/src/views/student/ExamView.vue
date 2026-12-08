@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import {
   currentExam,
@@ -10,6 +11,7 @@ import {
 import FileModePanel from '@/views/student/FileModePanel.vue'
 import OnlineAnswerPanel from '@/views/student/OnlineAnswerPanel.vue'
 
+const router = useRouter()
 const loading = ref(false)
 const error = ref('')
 const info = ref<StudentExamInfo | null>(null)
@@ -55,6 +57,10 @@ async function loadFiles() {
   }
 }
 
+function goResult() {
+  router.push('/student/result')
+}
+
 async function refreshInfo() {
   try {
     info.value = await currentExam()
@@ -84,7 +90,11 @@ onUnmounted(() => {
       show-icon
       :title="error"
       description="请确认考试正在进行中；如已结束请联系监考教师。"
-    />
+    >
+      <el-button v-if="error.includes('已结束')" type="primary" size="small" @click="goResult">
+        查看我的成绩
+      </el-button>
+    </el-alert>
 
     <template v-else-if="info">
       <el-card shadow="never" class="head-card">

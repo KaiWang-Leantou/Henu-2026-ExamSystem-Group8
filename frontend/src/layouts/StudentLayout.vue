@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { logout } from '@/api/auth'
 import { useUserStore } from '@/stores/user'
 
+const route = useRoute()
 const router = useRouter()
 const user = useUserStore()
 
@@ -23,6 +24,12 @@ async function onLogout() {
   <el-container class="student-layout">
     <el-header class="student-header">
       <span class="brand">上机考试系统</span>
+      <div class="student-nav">
+        <el-menu :default-active="route.path" mode="horizontal" router class="nav-menu">
+          <el-menu-item index="/student/exam">我的考试</el-menu-item>
+          <el-menu-item index="/student/result">我的成绩</el-menu-item>
+        </el-menu>
+      </div>
       <div class="student-user">
         <el-tag size="small" type="success">学生</el-tag>
         <span class="student-name">{{ user.displayName }}</span>
@@ -52,6 +59,26 @@ async function onLogout() {
   font-size: 16px;
   font-weight: 600;
   letter-spacing: 1px;
+}
+
+.student-nav {
+  flex: 1;
+  margin-left: 24px;
+}
+
+.nav-menu {
+  border-bottom: none;
+  background: transparent;
+}
+
+.nav-menu :deep(.el-menu-item) {
+  color: #d7e3dd;
+  border-bottom: none;
+}
+
+.nav-menu :deep(.el-menu-item.is-active) {
+  color: #fff;
+  border-bottom: 2px solid #9ad0b8;
 }
 
 .student-user {
