@@ -63,6 +63,20 @@ const router = createRouter({
         }
       ]
     },    {
+      path: '/student',
+      component: () => import('@/layouts/StudentLayout.vue'),
+      meta: { roles: ['STUDENT'] },
+      children: [
+        { path: '', redirect: '/student/exam' },
+        {
+          path: 'exam',
+          name: 'student-exam',
+          component: () => import('@/views/student/ExamView.vue'),
+          meta: { title: '我的考试', roles: ['STUDENT'] }
+        }
+      ]
+    },
+    {
       path: '/:pathMatch(.*)*',
       name: 'not-found',
       component: () => import('@/views/NotFoundView.vue'),

@@ -24,10 +24,23 @@ public class AuthService {
 
     private final TeacherMapper teacherMapper;
     private final PasswordService passwordService;
+    private final com.henu.exam.student.StudentLoginService studentLoginService;
 
-    public AuthService(TeacherMapper teacherMapper, PasswordService passwordService) {
+    public AuthService(TeacherMapper teacherMapper, PasswordService passwordService,
+                       com.henu.exam.student.StudentLoginService studentLoginService) {
         this.teacherMapper = teacherMapper;
         this.passwordService = passwordService;
+        this.studentLoginService = studentLoginService;
+    }
+
+    /** 学生登录：交给 StudentLoginService（含 IP 绑定校验）。 */
+    private LoginResponse loginStudent(LoginRequest request, HttpServletRequest httpRequest) {
+        com.henu.exam.student.dto.StudentLoginRequest studentRequest =
+                new com.henu.exam.student.dto.StudentLoginRequest();
+        studentRequest.setName(request.getName());
+        studentRequest.setPassword(request.getPassword());
+        studentRequest.setExamPass(request.getExamPass());
+        return studentLoginService.login(studentRequest, httpRequest);
     }
 
     public LoginResponse login(LoginRequest request, HttpServletRequest httpRequest) {
@@ -41,7 +54,8 @@ public class AuthService {
                 result = loginTeacher(request, false, httpRequest);
                 break;
             case Roles.STUDENT:
-                throw new BusinessException(501, "学生登录将在考试模块中接入");
+                result = loginStudent(request, httpRequest);
+                break;
             default:
                 throw new BusinessException(422, "未知的登录角色: " + request.getRole());
         }

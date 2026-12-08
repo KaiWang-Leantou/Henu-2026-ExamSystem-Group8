@@ -40,6 +40,12 @@ public class FileAssetService {
         return list.isEmpty() ? null : list.get(0);
     }
 
+    public List<FileAsset> listStudentAnswer(Long examId, Long studentId) {
+        return fileAssetMapper.selectList(new LambdaQueryWrapper<FileAsset>()
+                .eq(FileAsset::getExamId, examId)
+                .eq(FileAsset::getStudentId, studentId)
+                .orderByDesc(FileAsset::getId));
+    }
     public FileAsset save(FileAsset asset) {
         asset.setUploadedAt(LocalDateTime.now());
         fileAssetMapper.insert(asset);

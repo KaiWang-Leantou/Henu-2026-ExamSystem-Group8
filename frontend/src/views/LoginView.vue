@@ -50,7 +50,13 @@ async function onSubmit() {
     } else {
       ElMessage.success('登录成功')
     }
-    router.push(result.role === 'ADMIN' ? '/admin/teachers' : result.role === 'TEACHER' ? '/teacher/exams' : '/home')
+    router.push(
+      result.role === 'ADMIN'
+        ? '/admin/teachers'
+        : result.role === 'TEACHER'
+          ? '/teacher/exams'
+          : '/student/exam'
+    )
   } catch (e) {
     ElMessage.error((e as Error).message || '登录失败')
   } finally {

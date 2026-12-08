@@ -34,15 +34,18 @@ public class ExamService {
     private final AdminConfigService configService;
     private final FileAssetService fileAssetService;
     private final FileStorageService fileStorageService;
+    private final com.henu.exam.mapper.BindingMapper bindingMapper;
 
     public ExamService(ExamMapper examMapper, ExamStudentMapper examStudentMapper,
                        AdminConfigService configService, FileAssetService fileAssetService,
-                       FileStorageService fileStorageService) {
+                       FileStorageService fileStorageService,
+                       com.henu.exam.mapper.BindingMapper bindingMapper) {
         this.examMapper = examMapper;
         this.examStudentMapper = examStudentMapper;
         this.configService = configService;
         this.fileAssetService = fileAssetService;
         this.fileStorageService = fileStorageService;
+        this.bindingMapper = bindingMapper;
     }
 
     public PageResult<ExamVO> page(Long teacherId, boolean admin, int page, int size,
@@ -133,6 +136,8 @@ public class ExamService {
             fileStorageService.deleteQuietly(asset.getStoredPath());
         }
         fileAssetService.deleteByExam(id);
+        bindingMapper.delete(new LambdaQueryWrapper<com.henu.exam.entity.Binding>()
+                .eq(com.henu.exam.entity.Binding::getExamId, id));
         examStudentMapper.delete(new LambdaQueryWrapper<ExamStudent>()
                 .eq(ExamStudent::getExamId, id));
         examMapper.deleteById(id);

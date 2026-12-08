@@ -15,6 +15,9 @@ public final class SessionKeys {
     public static final String FULL_NAME = "fullName";
     /** 学生专用：当前考试 id */
     public static final String EXAM_ID = "examId";
+    /** 学生登录时绑定的 IP */
+    public static final String BOUND_IP = "boundIp";
+
     /** 是否需要强制修改口令 */
     public static final String MUST_CHANGE_PASS = "mustChangePass";
 
