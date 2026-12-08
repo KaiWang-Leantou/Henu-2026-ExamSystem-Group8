@@ -21,6 +21,7 @@ import {
   type ExamVO,
   type FileItem
 } from '@/api/teacher'
+import PaperEditor from '@/components/PaperEditor.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -423,13 +424,28 @@ onMounted(async () => {
 
         <!-- 试卷 -->
         <el-tab-pane label="试卷" name="paper">
-          <div class="paper-panel">
+          <PaperEditor
+            v-if="exam && exam.mode !== 'FILE'"
+            :exam-id="examId"
+            :editable="canEdit"
+          />
+
+          <div v-if="exam && exam.mode !== 'ONLINE'" :class="{ 'paper-file-block': exam.mode !== 'FILE' }">
             <input ref="paperInput" type="file" style="display: none" @change="onPaperChange" />
             <el-alert
+              v-if="exam.mode === 'FILE'"
               type="info"
               :closable="false"
               show-icon
-              title="文件模式（FILE）下，学生登录后可下载此试卷，作答完成后上传答案文件。"
+              title="文件模式下，学生登录后可下载此试卷，作答完成后上传答案文件。"
+              class="mb"
+            />
+            <el-alert
+              v-else
+              type="info"
+              :closable="false"
+              show-icon
+              title="混合模式的试卷附件（可选）：学生在在线答题之外可下载此文件。"
               class="mb"
             />
             <div class="paper-row">
@@ -607,6 +623,12 @@ onMounted(async () => {
 
 .mb {
   margin-bottom: 12px;
+}
+
+.paper-file-block {
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px dashed var(--exam-line);
 }
 
 .paper-row {

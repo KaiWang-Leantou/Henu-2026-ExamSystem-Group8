@@ -60,6 +60,12 @@ const router = createRouter({
           name: 'teacher-exam-detail',
           component: () => import('@/views/teacher/ExamDetailView.vue'),
           meta: { title: '考试详情', roles: ['TEACHER', 'ADMIN'] }
+        },
+        {
+          path: 'bank',
+          name: 'teacher-bank',
+          component: () => import('@/views/teacher/QuestionBankView.vue'),
+          meta: { title: '题库管理', roles: ['TEACHER', 'ADMIN'] }
         }
       ]
     },    {

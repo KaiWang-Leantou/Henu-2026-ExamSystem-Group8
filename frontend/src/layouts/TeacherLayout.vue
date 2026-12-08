@@ -26,6 +26,7 @@ async function onLogout() {
       <div class="brand">上机考试系统</div>
       <el-menu :default-active="route.path" router class="teacher-menu">
         <el-menu-item index="/teacher/exams">考试管理</el-menu-item>
+        <el-menu-item index="/teacher/bank">题库管理</el-menu-item>
       </el-menu>
     </el-aside>
 
