@@ -48,6 +48,10 @@ public class StudentController {
         return ApiResult.ok(studentExamService.current(http));
     }
 
+    @GetMapping("/result")
+    public ApiResult<Map<String, Object>> result(HttpServletRequest http) {
+        return ApiResult.ok(studentExamService.result(http));
+    }
     @GetMapping("/paper")
     public void downloadPaper(HttpServletRequest http, HttpServletResponse response) throws IOException {
         FileAsset asset = studentExamService.paper(http);

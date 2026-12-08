@@ -1,6 +1,7 @@
 package com.henu.exam.student;
 
 import java.io.InputStream;
+import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
@@ -37,15 +38,18 @@ public class StudentExamService {
     private final FileAssetService fileAssetService;
     private final FileStorageService storage;
     private final AdminConfigService configService;
+    private final com.henu.exam.mapper.ExamQuestionMapper examQuestionMapper;
 
     public StudentExamService(ExamMapper examMapper, ExamStudentMapper examStudentMapper,
                               FileAssetService fileAssetService, FileStorageService storage,
-                              AdminConfigService configService) {
+                              AdminConfigService configService,
+                              com.henu.exam.mapper.ExamQuestionMapper examQuestionMapper) {
         this.examMapper = examMapper;
         this.examStudentMapper = examStudentMapper;
         this.fileAssetService = fileAssetService;
         this.storage = storage;
         this.configService = configService;
+        this.examQuestionMapper = examQuestionMapper;
     }
 
     /** 校验会话 + 考试进行中 + IP 未变。 */
@@ -97,6 +101,39 @@ public class StudentExamService {
         return data;
     }
 
+    /** 学生查自己的成绩（教师发布后可见）。 */
+    public Map<String, Object> result(HttpServletRequest request) {
+        HttpSession session = request.getSession(false);
+        if (session == null || session.getAttribute(SessionKeys.EXAM_ID) == null) {
+            throw new BusinessException(401, "未登录或会话已过期");
+        }
+        Long examId = (Long) session.getAttribute(SessionKeys.EXAM_ID);
+        Long studentId = (Long) session.getAttribute(SessionKeys.USER_ID);
+        Exam exam = examMapper.selectById(examId);
+        if (exam == null) {
+            throw new BusinessException(404, "考试不存在");
+        }
+        if (!ExamStatus.DONE.name().equals(exam.getStatus())) {
+            throw new BusinessException(409, "成绩尚未发布");
+        }
+        ExamStudent student = examStudentMapper.selectById(studentId);
+        BigDecimal fullScore = BigDecimal.ZERO;
+        for (com.henu.exam.entity.ExamQuestion item : examQuestionMapper.selectList(
+                new LambdaQueryWrapper<com.henu.exam.entity.ExamQuestion>()
+                        .eq(com.henu.exam.entity.ExamQuestion::getExamId, examId))) {
+            fullScore = fullScore.add(item.getScore() == null ? BigDecimal.ZERO : item.getScore());
+        }
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("examId", examId);
+        data.put("title", exam.getTitle());
+        data.put("sno", student == null ? null : student.getSno());
+        data.put("sname", student == null ? null : student.getSname());
+        data.put("totalScore", student == null ? null : student.getTotalScore());
+        data.put("fullScore", fullScore);
+        data.put("submittedAt", student == null ? null : student.getSubmittedAt());
+        data.put("published", true);
+        return data;
+    }
     public FileAsset paper(HttpServletRequest request) {
         Exam exam = requireRunningExam(request);
         FileAsset asset = fileAssetService.latestPaper(exam.getId());

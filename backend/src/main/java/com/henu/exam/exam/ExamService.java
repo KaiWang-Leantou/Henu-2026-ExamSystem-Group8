@@ -217,6 +217,14 @@ public class ExamService {
         log.info("考试结束: id={}", id);
     }
 
+    /** 供判分模块直接改状态（不校验归属，调用方已校验）。 */
+    public void updateStatusDirect(Long id, String status) {
+        ExamStatus target = ExamStatus.of(status);
+        if (target == null) {
+            throw new BusinessException(422, "未知状态: " + status);
+        }
+        updateStatus(id, target, null);
+    }
     /** 就绪后想改卷子，可以退回草稿。 */
     @Transactional
     public void backToDraft(Long id, Long teacherId, boolean admin) {
