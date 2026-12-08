@@ -1,0 +1,44 @@
+server:
+  port: 8080
+  # 经 Nginx 反代时，从 X-Forwarded-* 还原真实客户端信息
+  forward-headers-strategy: native
+
+spring:
+  application:
+    name: exam-backend
+  jackson:
+    time-zone: Asia/Shanghai
+    date-format: yyyy-MM-dd HH:mm:ss
+  datasource:
+    url: jdbc:mariadb://127.0.0.1:3306/exam?useUnicode=true&characterEncoding=utf8
+    username: exam
+    password: 123456
+    driver-class-name: org.mariadb.jdbc.MariaDbDriver
+    hikari:
+      # 骨架阶段：数据库未启动也允许应用先跑起来，方便单独验证 /api/ping
+      initialization-fail-timeout: -1
+      connection-timeout: 3000
+      maximum-pool-size: 20
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 20MB
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+  global-config:
+    banner: false
+    db-config:
+      id-type: auto
+
+exam:
+  ip-binding:
+    # true = 严格一对一（正式考试）；false = 只记录不拦截（公网演示）
+    enabled: true
+    # strict | record-only
+    mode: strict
+
+logging:
+  level:
+    com.henu.exam: debug

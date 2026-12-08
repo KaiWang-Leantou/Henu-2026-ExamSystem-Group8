@@ -1,0 +1,27 @@
+:root {
+  --exam-navy: #2f3b52;
+  --exam-blue: #3d7ebf;
+  --exam-gray: #5b6b8c;
+  --exam-light: #8c9bb5;
+  --exam-line: #dde3ec;
+  --exam-bg: #f5f7fa;
+  --exam-text: #2f3b52;
+  --exam-muted: #6b7a94;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: 'Microsoft YaHei', 'PingFang SC', system-ui, sans-serif;
+  color: var(--exam-text);
+  background: var(--exam-bg);
+}

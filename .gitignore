@@ -1,0 +1,40 @@
+# ---------- Node / 前端 ----------
+node_modules/
+frontend/dist/
+frontend/.vite/
+npm-debug.log*
+pnpm-debug.log*
+yarn-error.log*
+
+# ---------- Java / 后端 ----------
+backend/target/
+*.class
+
+# ---------- IDE ----------
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/*
+!.vscode/extensions.json
+
+# ---------- 运行时 ----------
+logs/
+*.log
+*.pid
+*.err
+
+# ---------- 本地覆盖 ----------
+.env.local
+.env.*.local
+application-local.yml
+
+# ---------- 旧系统运行时数据 ----------
+exam-bundle/apache-tomcat-7.0.50/logs/
+exam-bundle/apache-tomcat-7.0.50/temp/
+exam-bundle/apache-tomcat-7.0.50/work/
+exam-bundle/apache-tomcat-7.0.50/webapps/exam/WEB-INF/incoming/
+
+# ---------- 系统 ----------
+Thumbs.db
+.DS_Store
