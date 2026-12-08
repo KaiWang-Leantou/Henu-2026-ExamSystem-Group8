@@ -14,6 +14,7 @@ public class WebConfig implements WebMvcConfigurer {
                 .excludePathPatterns(
                         "/api/auth/login",
                         "/api/ping",
+                        "/api/health/**",
                         "/error");
     }
 }

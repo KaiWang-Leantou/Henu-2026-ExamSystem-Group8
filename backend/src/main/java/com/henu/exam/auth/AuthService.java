@@ -98,6 +98,7 @@ public class AuthService {
         session.setAttribute(SessionKeys.USER_ID, id);
         session.setAttribute(SessionKeys.USER_NAME, name);
         session.setAttribute(SessionKeys.FULL_NAME, fullName);
+        session.setAttribute(SessionKeys.MUST_CHANGE_PASS, mustChangePass);
         session.setMaxInactiveInterval(4 * 60 * 60);
     }
 
@@ -111,7 +112,7 @@ public class AuthService {
                 (Long) session.getAttribute(SessionKeys.USER_ID),
                 (String) session.getAttribute(SessionKeys.USER_NAME),
                 (String) session.getAttribute(SessionKeys.FULL_NAME),
-                false);
+                Boolean.TRUE.equals(session.getAttribute(SessionKeys.MUST_CHANGE_PASS)));
     }
 
     public void logout(HttpServletRequest httpRequest) {

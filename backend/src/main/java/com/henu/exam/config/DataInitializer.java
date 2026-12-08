@@ -17,6 +17,8 @@ import org.springframework.stereotype.Component;
  *
  * 不把 BCrypt 哈希写死在 SQL 里：口令由 PasswordEncoder 现场生成，
  * 避免仓库中出现任何可用的口令哈希。
+ *
+ * 数据库不可用时只打印提示，不影响应用启动（便于单独调试接口）。
  */
 @Component
 public class DataInitializer implements ApplicationRunner {
@@ -56,7 +58,21 @@ public class DataInitializer implements ApplicationRunner {
             log.warn("首次登录后请立即修改口令（must_change_pass=1）");
             log.warn("========================================================");
         } catch (Exception e) {
-            log.warn("跳过管理员初始化（数据库可能未就绪）: {}", e.getMessage());
+            Throwable root = e;
+            while (root.getCause() != null && root.getCause() != root) {
+                root = root.getCause();
+            }
+            String detail = root.getMessage() == null ? root.getClass().getSimpleName() : root.getMessage();
+            log.error("========================================================");
+            log.error("数据库不可用，未能初始化管理员。");
+            log.error("原因: {}", detail);
+            log.error("请按顺序检查：");
+            log.error("  1) MySQL 是否已启动：exam-bundle\\mysql-5.6.16-win32\\xq-startup.bat");
+            log.error("  2) 3306 是否在监听：netstat -ano | findstr :3306");
+            log.error("  3) 是否已建库：backend\\init-db.cmd");
+            log.error("  4) 账号口令是否与 application-dev.yml 一致");
+            log.error("修好数据库后重启后端即可，管理员会自动创建。");
+            log.error("========================================================");
         }
     }
 }

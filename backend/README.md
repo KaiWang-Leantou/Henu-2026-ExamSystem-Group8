@@ -20,7 +20,18 @@ com.henu.exam
 └─ mapper/              Mapper
 ```
 
-## 一、建库（二选一）
+## 一、建库
+
+### 本地联调（推荐：双击脚本）
+
+```bat
+init-db.cmd
+```
+
+它会自动：检查 3306 是否在跑 → 创建 `exam_refactor` 库 → 应用 schema → 校验表数量（应为 12）。
+
+> 为什么本地用 `exam_refactor` 而不是 `exam`：旧系统的 `exam` 库里已有同名表但结构不同，
+> 直接复用会字段不匹配（旧表没有 `is_admin`）。
 
 ### 正式环境（新库）
 
@@ -30,37 +41,29 @@ sudo mysql < src/main/resources/db/02-init-user.sql          # 创建 exam/12345
 mysql -uexam -p123456 exam < src/main/resources/db/01-schema.sql
 ```
 
-### 本地联调（不要动旧系统的 exam 库）
-
-旧系统 `exam` 库里已有同名表但结构不同，必须用独立库名：
-
-```bash
-# 用旧系统的 root 口令登录（之前设为 123456）
-mysql -uroot -p123456 -e "CREATE DATABASE IF NOT EXISTS exam_refactor DEFAULT CHARACTER SET utf8mb4"
-
-# 注意：旧库里没有 exam 这个普通账号，本地直接用 root 建表
-mysql -uroot -p123456 exam_refactor < src/main/resources/db/01-schema.sql
-```
-
 ## 二、启动
 
-```powershell
-$env:JAVA_HOME = "C:\Program Files\Microsoft\jdk-17.0.11.9-hotspot"
-
-# 本地联调：数据源指向 exam_refactor
-$env:SPRING_DATASOURCE_URL = "jdbc:mariadb://127.0.0.1:3306/exam_refactor?useUnicode=true&characterEncoding=utf8"
-$env:SPRING_DATASOURCE_USERNAME = "root"
-$env:SPRING_DATASOURCE_PASSWORD = "123456"
-
-.\mvnw.cmd spring-boot:run
+```bat
+run-dev.cmd
 ```
 
-首次启动会自动创建管理员并在日志里打印：
+脚本会自动探测 JDK 17、检查 3306、带上 `dev` 配置和时区/IPv4 参数启动。
+首次启动会在日志里打印管理员账号：
 
 ```
 已创建初始管理员: admin / admin123
 首次登录后请立即修改口令（must_change_pass=1）
 ```
+
+手动启动（等价）：
+
+```powershell
+$env:JAVA_HOME = "C:\Program Files\Microsoft\jdk-17.0.11.9-hotspot"
+.\mvnw.cmd "-Dspring-boot.run.profiles=dev" spring-boot:run
+```
+
+> ⚠️ PowerShell 里 **`-D` 开头的参数必须加引号**，否则会被拆成两段导致
+> `Unknown lifecycle phase ".run.profiles=dev"`。
 
 ## 三、接口自测
 

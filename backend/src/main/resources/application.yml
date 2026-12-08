@@ -13,7 +13,7 @@ spring:
     url: jdbc:mariadb://127.0.0.1:3306/exam?useUnicode=true&characterEncoding=utf8
     username: exam
     password: 123456
-    driver-class-name: org.mariadb.jdbc.MariaDbDriver
+    driver-class-name: org.mariadb.jdbc.Driver
     hikari:
       # 骨架阶段：数据库未启动也允许应用先跑起来，方便单独验证 /api/ping
       initialization-fail-timeout: -1

@@ -27,6 +27,16 @@ public class GlobalExceptionHandler {
         return build(422, message);
     }
 
+    @ExceptionHandler(org.springframework.dao.DataAccessException.class)
+    public ResponseEntity<ApiResult<Void>> handleDataAccess(org.springframework.dao.DataAccessException e) {
+        Throwable root = e;
+        while (root.getCause() != null && root.getCause() != root) {
+            root = root.getCause();
+        }
+        log.error("数据库访问失败: {}", root.getMessage());
+        return build(503, "数据库连接失败，请确认 MySQL 已启动并已执行 init-db.cmd");
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiResult<Void>> handleOther(Exception e) {
         log.error("未处理异常", e);
