@@ -44,6 +44,25 @@ const router = createRouter({
       ]
     },
     {
+      path: '/teacher',
+      component: () => import('@/layouts/TeacherLayout.vue'),
+      meta: { roles: ['TEACHER', 'ADMIN'] },
+      children: [
+        { path: '', redirect: '/teacher/exams' },
+        {
+          path: 'exams',
+          name: 'teacher-exams',
+          component: () => import('@/views/teacher/ExamListView.vue'),
+          meta: { title: '考试管理', roles: ['TEACHER', 'ADMIN'] }
+        },
+        {
+          path: 'exams/:id',
+          name: 'teacher-exam-detail',
+          component: () => import('@/views/teacher/ExamDetailView.vue'),
+          meta: { title: '考试详情', roles: ['TEACHER', 'ADMIN'] }
+        }
+      ]
+    },    {
       path: '/:pathMatch(.*)*',
       name: 'not-found',
       component: () => import('@/views/NotFoundView.vue'),
