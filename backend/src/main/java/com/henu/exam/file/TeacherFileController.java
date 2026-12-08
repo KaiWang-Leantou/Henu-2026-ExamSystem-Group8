@@ -194,6 +194,21 @@ public class TeacherFileController {
         return ApiResult.ok(data);
     }
 
+    @GetMapping("/files/{assetId}")
+    public void downloadOne(@PathVariable Long examId, @PathVariable Long assetId,
+                            HttpServletRequest http, HttpServletResponse response) throws IOException {
+        examService.getOwned(examId, uid(http), SessionUtils.isAdmin(http));
+        FileAsset asset = assetService.listByExam(examId).stream()
+                .filter(a -> a.getId().equals(assetId))
+                .findFirst()
+                .orElseThrow(() -> new BusinessException(404, "文件不存在"));
+        Path path = storage.resolve(asset.getStoredPath());
+        if (!Files.exists(path)) {
+            throw new BusinessException(404, "文件已丢失");
+        }
+        writeAttachment(response, asset.getOrigName(), path);
+    }
+
     /**
      * 打包下载：试卷 + 所有学生答案，流式写出，避免大文件占内存。
      */

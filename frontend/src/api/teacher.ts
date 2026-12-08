@@ -131,3 +131,61 @@ export function studentImport(examId: number, file: File) {
   form.append('file', file)
   return request.post<never, ImportResult>(`/teacher/exams/${examId}/students/import`, form)
 }
+
+// ---------------- 试卷与文件 ----------------
+
+export interface FileItem {
+  id: number
+  kind: string
+  name: string
+  size: number
+  uploadedAt: string
+  sno: string | null
+  sname: string | null
+}
+
+export interface BindingRow {
+  studentId: number
+  sno: string
+  sname: string
+  sclass: string | null
+  seatNo: string | null
+  status: string
+  ip: string | null
+  boundAt: string | null
+  lastAt: string | null
+  submittedAt: string | null
+}
+
+export function uploadPaper(examId: number, file: File) {
+  const form = new FormData()
+  form.append('file', file)
+  return request.post<never, { id: number; name: string; size: number }>(
+    `/teacher/exams/${examId}/paper`,
+    form
+  )
+}
+
+export function deletePaper(examId: number) {
+  return request.delete<never, void>(`/teacher/exams/${examId}/paper`)
+}
+
+export function fileList(examId: number) {
+  return request.get<never, { total: number; items: FileItem[] }>(`/teacher/exams/${examId}/files`)
+}
+
+export function bindings(examId: number) {
+  return request.get<never, BindingRow[]>(`/teacher/exams/${examId}/bindings`)
+}
+
+export function unlockByStudent(examId: number, studentId: number) {
+  return request.delete<never, void>(`/teacher/exams/${examId}/bindings/${studentId}`)
+}
+
+export function unlockByIp(examId: number, ip: string) {
+  return request.delete<never, void>(`/teacher/exams/${examId}/bindings/ip/${encodeURIComponent(ip)}`)
+}
+
+export function unlockAll(examId: number) {
+  return request.post<never, void>(`/teacher/exams/${examId}/bindings/clear`)
+}

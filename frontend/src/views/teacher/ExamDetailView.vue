@@ -1,16 +1,25 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
+  bindings,
+  deletePaper,
   examGet,
+  fileList,
   studentAdd,
   studentDelete,
   studentImport,
   studentPage,
   studentUpdate,
+  unlockAll,
+  unlockByIp,
+  unlockByStudent,
+  uploadPaper,
+  type BindingRow,
   type ExamStudentVO,
-  type ExamVO
+  type ExamVO,
+  type FileItem
 } from '@/api/teacher'
 
 const route = useRoute()
@@ -35,6 +44,33 @@ const rules = {
 
 const fileInput = ref<HTMLInputElement | null>(null)
 const importing = ref(false)
+
+// 试卷
+const paperInput = ref<HTMLInputElement | null>(null)
+const uploadingPaper = ref(false)
+const paperName = ref('')
+const paperAssetId = ref<number | null>(null)
+
+// 考中
+const bindingRows = ref<BindingRow[]>([])
+const bindingLoading = ref(false)
+
+// 文件
+const files = ref<FileItem[]>([])
+
+const canEdit = computed(
+  () => exam.value?.status === 'DRAFT' || exam.value?.status === 'READY'
+)
+const isRunning = computed(() => exam.value?.status === 'RUNNING')
+
+const stats = computed(() => {
+  const all = bindingRows.value
+  return {
+    total: all.length,
+    bound: all.filter((r) => r.ip).length,
+    submitted: all.filter((r) => r.status === 'SUBMITTED').length
+  }
+})
 
 async function loadExam() {
   try {
@@ -61,8 +97,28 @@ async function loadStudents() {
   }
 }
 
-function editable() {
-  return exam.value?.status === 'DRAFT' || exam.value?.status === 'READY'
+async function loadPaper() {
+  try {
+    const result = await fileList(examId)
+    const paper = result.items.find((f) => f.kind === 'PAPER')
+    paperName.value = paper ? paper.name : ''
+    paperAssetId.value = paper ? paper.id : null
+    files.value = result.items
+  } catch {
+    paperName.value = ''
+    files.value = []
+  }
+}
+
+async function loadBindings() {
+  bindingLoading.value = true
+  try {
+    bindingRows.value = await bindings(examId)
+  } catch (e) {
+    ElMessage.error((e as Error).message)
+  } finally {
+    bindingLoading.value = false
+  }
 }
 
 function openCreate() {
@@ -153,9 +209,131 @@ async function onFileChange(event: Event) {
   }
 }
 
+// ---------- 试卷 ----------
+
+function pickPaper() {
+  paperInput.value?.click()
+}
+
+async function onPaperChange(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  if (!file) return
+  uploadingPaper.value = true
+  try {
+    const result = await uploadPaper(examId, file)
+    ElMessage.success(`试卷已上传：${result.name}（${(result.size / 1024).toFixed(1)} KB）`)
+    await loadPaper()
+  } catch (e) {
+    ElMessage.error((e as Error).message)
+  } finally {
+    uploadingPaper.value = false
+    input.value = ''
+  }
+}
+
+function downloadPaper() {
+  window.location.href = `/api/teacher/exams/${examId}/paper`
+}
+
+async function removePaper() {
+  try {
+    await ElMessageBox.confirm('确定删除已上传的试卷？', '删除试卷', { type: 'warning' })
+  } catch {
+    return
+  }
+  try {
+    await deletePaper(examId)
+    ElMessage.success('已删除')
+    await loadPaper()
+  } catch (e) {
+    ElMessage.error((e as Error).message)
+  }
+}
+
+// ---------- 考中 ----------
+
+async function unlockStudent(row: BindingRow) {
+  try {
+    await ElMessageBox.confirm(
+      `解除 ${row.sname}（${row.sno}）在 ${row.ip} 的绑定？解除后可在新机器登录。`,
+      '解锁',
+      { type: 'warning' }
+    )
+  } catch {
+    return
+  }
+  try {
+    await unlockByStudent(examId, row.studentId)
+    ElMessage.success('已解锁')
+    await loadBindings()
+  } catch (e) {
+    ElMessage.error((e as Error).message)
+  }
+}
+
+async function unlockIp(row: BindingRow) {
+  if (!row.ip) return
+  try {
+    await ElMessageBox.confirm(`解绑 IP ${row.ip} 上的所有学号？`, '按 IP 解锁', {
+      type: 'warning'
+    })
+  } catch {
+    return
+  }
+  try {
+    await unlockByIp(examId, row.ip)
+    ElMessage.success('已解锁')
+    await loadBindings()
+  } catch (e) {
+    ElMessage.error((e as Error).message)
+  }
+}
+
+async function clearAll() {
+  try {
+    await ElMessageBox.confirm('清空本场考试的全部 IP 绑定？', '一键清空', { type: 'warning' })
+  } catch {
+    return
+  }
+  try {
+    await unlockAll(examId)
+    ElMessage.success('已清空')
+    await loadBindings()
+  } catch (e) {
+    ElMessage.error((e as Error).message)
+  }
+}
+
+// ---------- 导出 ----------
+
+function downloadZip() {
+  window.location.href = `/api/teacher/exams/${examId}/files/zip`
+}
+
+function downloadFile(id: number) {
+  window.location.href = `/api/teacher/exams/${examId}/files/${id}`
+}
+
+function formatSize(bytes: number) {
+  if (bytes < 1024) return bytes + ' B'
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB'
+  return (bytes / 1024 / 1024).toFixed(1) + ' MB'
+}
+
+function onTabChange(name: string | number) {
+  if (name === 'live') {
+    loadBindings()
+  } else if (name === 'files' || name === 'paper') {
+    loadPaper()
+  }
+}
+
 onMounted(async () => {
   await loadExam()
   await loadStudents()
+  await loadPaper()
+  await loadBindings()
 })
 </script>
 
@@ -179,7 +357,8 @@ onMounted(async () => {
     </el-card>
 
     <el-card shadow="never">
-      <el-tabs v-model="activeTab">
+      <el-tabs v-model="activeTab" @tab-change="onTabChange">
+        <!-- 名单 -->
         <el-tab-pane label="考生名单" name="students">
           <div class="toolbar">
             <div class="filters">
@@ -193,7 +372,7 @@ onMounted(async () => {
               />
               <el-button @click="query.page = 1; loadStudents()">查询</el-button>
             </div>
-            <div v-if="editable()">
+            <div v-if="canEdit">
               <input
                 ref="fileInput"
                 type="file"
@@ -223,7 +402,7 @@ onMounted(async () => {
             </el-table-column>
             <el-table-column label="操作" width="150" fixed="right">
               <template #default="{ row }">
-                <template v-if="editable()">
+                <template v-if="canEdit">
                   <el-button link type="primary" @click="openEdit(row)">编辑</el-button>
                   <el-button link type="danger" @click="remove(row)">删除</el-button>
                 </template>
@@ -242,11 +421,118 @@ onMounted(async () => {
           />
         </el-tab-pane>
 
-        <el-tab-pane label="试卷" name="paper" disabled>
-          <el-empty description="试卷管理将在文件收发模块中接入" />
+        <!-- 试卷 -->
+        <el-tab-pane label="试卷" name="paper">
+          <div class="paper-panel">
+            <input ref="paperInput" type="file" style="display: none" @change="onPaperChange" />
+            <el-alert
+              type="info"
+              :closable="false"
+              show-icon
+              title="文件模式（FILE）下，学生登录后可下载此试卷，作答完成后上传答案文件。"
+              class="mb"
+            />
+            <div class="paper-row">
+              <template v-if="paperName">
+                <el-tag type="success">已上传</el-tag>
+                <span class="paper-name">{{ paperName }}</span>
+                <el-button size="small" @click="downloadPaper">下载</el-button>
+                <el-button v-if="canEdit" size="small" :loading="uploadingPaper" @click="pickPaper">
+                  替换
+                </el-button>
+                <el-button v-if="canEdit" size="small" type="danger" @click="removePaper">
+                  删除
+                </el-button>
+              </template>
+              <template v-else>
+                <el-tag type="info">未上传</el-tag>
+                <el-button
+                  type="primary"
+                  :loading="uploadingPaper"
+                  :disabled="!canEdit"
+                  @click="pickPaper"
+                >
+                  上传试卷
+                </el-button>
+                <span class="muted">支持 pdf/doc/docx/txt/zip/rar/7z/md</span>
+              </template>
+            </div>
+          </div>
         </el-tab-pane>
-        <el-tab-pane label="考中管理" name="live" disabled>
-          <el-empty description="考中概况与解锁将在下一阶段接入" />
+
+        <!-- 考中管理 -->
+        <el-tab-pane label="考中管理" name="live">
+          <div class="stats">
+            <el-card shadow="never" class="stat"><div class="stat-num">{{ stats.total }}</div><div class="stat-label">应考</div></el-card>
+            <el-card shadow="never" class="stat"><div class="stat-num">{{ stats.bound }}</div><div class="stat-label">已登录</div></el-card>
+            <el-card shadow="never" class="stat"><div class="stat-num">{{ stats.submitted }}</div><div class="stat-label">已交卷</div></el-card>
+            <el-card shadow="never" class="stat"><div class="stat-num">{{ stats.total - stats.bound }}</div><div class="stat-label">未登录</div></el-card>
+          </div>
+
+          <div class="toolbar">
+            <el-tag v-if="isRunning" type="success">考试进行中</el-tag>
+            <el-tag v-else type="info">当前未进行</el-tag>
+            <div>
+              <el-button size="small" @click="loadBindings">刷新</el-button>
+              <el-button size="small" type="danger" @click="clearAll">一键清空绑定</el-button>
+            </div>
+          </div>
+
+          <el-table v-loading="bindingLoading" :data="bindingRows" border stripe>
+            <el-table-column prop="sno" label="学号" width="150" />
+            <el-table-column prop="sname" label="姓名" width="110" />
+            <el-table-column prop="seatNo" label="座位" width="90" />
+            <el-table-column label="登录 IP" width="150">
+              <template #default="{ row }">
+                <span v-if="row.ip" class="mono">{{ row.ip }}</span>
+                <el-tag v-else type="info" size="small">未登录</el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column prop="boundAt" label="登录时间" width="170" />
+            <el-table-column prop="submittedAt" label="交卷时间" width="170" />
+            <el-table-column label="操作" width="180" fixed="right">
+              <template #default="{ row }">
+                <el-button v-if="row.ip" link type="warning" @click="unlockStudent(row)">
+                  按学号解锁
+                </el-button>
+                <el-button v-if="row.ip" link type="danger" @click="unlockIp(row)">
+                  按 IP 解绑
+                </el-button>
+                <span v-if="!row.ip" class="muted">—</span>
+              </template>
+            </el-table-column>
+          </el-table>
+        </el-tab-pane>
+
+        <!-- 文件导出 -->
+        <el-tab-pane label="文件与导出" name="files">
+          <div class="toolbar">
+            <span class="muted">共 {{ files.length }} 个文件</span>
+            <div>
+              <el-button size="small" @click="loadPaper">刷新</el-button>
+              <el-button size="small" type="primary" @click="downloadZip">打包下载全部</el-button>
+            </div>
+          </div>
+          <el-table :data="files" border stripe empty-text="暂无文件">
+            <el-table-column label="类型" width="110">
+              <template #default="{ row }">
+                <el-tag v-if="row.kind === 'PAPER'" size="small">试卷</el-tag>
+                <el-tag v-else type="success" size="small">答卷</el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column prop="sno" label="学号" width="150" />
+            <el-table-column prop="sname" label="姓名" width="110" />
+            <el-table-column prop="name" label="文件名" min-width="200" />
+            <el-table-column label="大小" width="110">
+              <template #default="{ row }">{{ formatSize(row.size) }}</template>
+            </el-table-column>
+            <el-table-column prop="uploadedAt" label="上传时间" width="180" />
+            <el-table-column label="操作" width="100">
+              <template #default="{ row }">
+                <el-button link type="primary" @click="downloadFile(row.id)">下载</el-button>
+              </template>
+            </el-table-column>
+          </el-table>
         </el-tab-pane>
       </el-tabs>
     </el-card>
@@ -316,5 +602,47 @@ onMounted(async () => {
 
 .muted {
   color: var(--exam-light);
+  font-size: 12px;
+}
+
+.mb {
+  margin-bottom: 12px;
+}
+
+.paper-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.paper-name {
+  font-weight: 600;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.stat {
+  text-align: center;
+}
+
+.stat-num {
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--exam-navy);
+}
+
+.stat-label {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--exam-muted);
+}
+
+.mono {
+  font-family: Consolas, Monaco, monospace;
 }
 </style>
