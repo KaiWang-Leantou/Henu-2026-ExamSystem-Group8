@@ -18,6 +18,32 @@ const router = createRouter({
       component: () => import('@/views/HomeView.vue')
     },
     {
+      path: '/admin',
+      component: () => import('@/layouts/AdminLayout.vue'),
+      meta: { roles: ['ADMIN'] },
+      children: [
+        { path: '', redirect: '/admin/teachers' },
+        {
+          path: 'teachers',
+          name: 'admin-teachers',
+          component: () => import('@/views/admin/TeacherManageView.vue'),
+          meta: { title: '教师管理', roles: ['ADMIN'] }
+        },
+        {
+          path: 'config',
+          name: 'admin-config',
+          component: () => import('@/views/admin/ConfigView.vue'),
+          meta: { title: '系统配置', roles: ['ADMIN'] }
+        },
+        {
+          path: 'audit',
+          name: 'admin-audit',
+          component: () => import('@/views/admin/AuditView.vue'),
+          meta: { title: '审计日志', roles: ['ADMIN'] }
+        }
+      ]
+    },
+    {
       path: '/:pathMatch(.*)*',
       name: 'not-found',
       component: () => import('@/views/NotFoundView.vue'),
@@ -27,24 +53,26 @@ const router = createRouter({
 })
 
 /**
- * 路由守卫：会话恢复。
- * 刷新页面后 Pinia 为空，先问一次后端 /auth/me；失败则回登录页。
+ * 路由守卫：会话恢复 + 角色校验。
  */
 router.beforeEach(async (to) => {
   if (to.meta.public) {
     return true
   }
   const user = useUserStore()
-  if (user.role) {
-    return true
+  if (!user.role) {
+    try {
+      const current = await me()
+      user.setUser(current.role, current.id, current.name, current.fullName, current.mustChangePass)
+    } catch {
+      return { name: 'login', query: { redirect: to.fullPath } }
+    }
   }
-  try {
-    const current = await me()
-    user.setUser(current.role, current.id, current.name, current.fullName, current.mustChangePass)
-    return true
-  } catch {
-    return { name: 'login', query: { redirect: to.fullPath } }
+  const roles = to.meta.roles as string[] | undefined
+  if (roles && (!user.role || !roles.includes(user.role))) {
+    return { name: 'home' }
   }
+  return true
 })
 
 export default router
