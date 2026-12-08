@@ -1,9 +1,13 @@
 import request from './request'
 
-export type Role = 'admin' | 'teacher' | 'student'
+/** 会话中的角色（后端返回大写） */
+export type Role = 'ADMIN' | 'TEACHER' | 'STUDENT'
+
+/** 登录表单选择的角色（提交给后端，小写） */
+export type LoginRole = 'admin' | 'teacher' | 'student'
 
 export interface LoginPayload {
-  role: Role
+  role: LoginRole
   name: string
   password?: string
   examPass?: string
@@ -13,7 +17,13 @@ export interface LoginResult {
   role: Role
   id: number
   name: string
-  fullName?: string
+  fullName: string
+  mustChangePass: boolean
+}
+
+export interface ChangePasswordPayload {
+  oldPassword: string
+  newPassword: string
 }
 
 export function login(payload: LoginPayload) {
@@ -26,6 +36,10 @@ export function me() {
 
 export function logout() {
   return request.post<never, void>('/auth/logout')
+}
+
+export function changePassword(payload: ChangePasswordPayload) {
+  return request.put<never, void>('/auth/password', payload)
 }
 
 export function ping() {

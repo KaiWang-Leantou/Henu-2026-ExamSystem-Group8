@@ -1,8 +1,8 @@
-<script setup lang="ts">
+﻿<script setup lang="ts">
 import { reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { login, type Role } from '@/api/auth'
+import { login, type LoginRole } from '@/api/auth'
 import { useUserStore } from '@/stores/user'
 
 import roleAdmin from '@/assets/generated/role-admin.png'
@@ -12,10 +12,10 @@ import roleStudent from '@/assets/generated/role-student.png'
 const router = useRouter()
 const userStore = useUserStore()
 
-const activeRole = ref<Role>('student')
+const activeRole = ref<LoginRole>('student')
 const loading = ref(false)
 
-const roles: Array<{ key: Role; label: string; image: string; hint: string }> = [
+const roles: Array<{ key: LoginRole; label: string; image: string; hint: string }> = [
   { key: 'admin', label: '管理员', image: roleAdmin, hint: '使用管理员账号登录' },
   { key: 'teacher', label: '教师', image: roleTeacher, hint: '使用教师账号登录' },
   { key: 'student', label: '学生', image: roleStudent, hint: '使用学号 + 姓名登录' }
@@ -44,8 +44,12 @@ async function onSubmit() {
       password: form.password,
       examPass: form.examPass || undefined
     })
-    userStore.setUser(result.role, result.name, result.fullName)
-    ElMessage.success('登录成功')
+    userStore.setUser(result.role, result.id, result.name, result.fullName, result.mustChangePass)
+    if (result.mustChangePass) {
+      ElMessage.warning('首次登录，请尽快修改口令')
+    } else {
+      ElMessage.success('登录成功')
+    }
     router.push('/home')
   } catch (e) {
     ElMessage.error((e as Error).message || '登录失败')
