@@ -4,18 +4,17 @@ import { ElMessage } from 'element-plus'
 import {
   currentExam,
   myFiles,
-  uploadAnswer,
   type StudentExamInfo,
   type StudentFile
 } from '@/api/student'
+import FileModePanel from '@/views/student/FileModePanel.vue'
+import OnlineAnswerPanel from '@/views/student/OnlineAnswerPanel.vue'
 
 const loading = ref(false)
 const error = ref('')
 const info = ref<StudentExamInfo | null>(null)
 const files = ref<StudentFile[]>([])
 const remain = ref(0)
-const uploading = ref(false)
-const fileInput = ref<HTMLInputElement | null>(null)
 
 let timer: number | undefined
 
@@ -29,13 +28,17 @@ const timeText = computed(() => {
 
 const expired = computed(() => remain.value <= 0)
 
+const isFileMode = computed(() => info.value?.mode === 'FILE')
+
 async function load() {
   loading.value = true
   error.value = ''
   try {
     info.value = await currentExam()
     remain.value = info.value.remainSeconds
-    await loadFiles()
+    if (info.value.mode === 'FILE') {
+      await loadFiles()
+    }
   } catch (e) {
     error.value = (e as Error).message
   } finally {
@@ -52,48 +55,12 @@ async function loadFiles() {
   }
 }
 
-function downloadPaper() {
-  if (!info.value?.paperUploaded) {
-    ElMessage.warning('教师尚未上传试卷')
-    return
-  }
-  window.location.href = '/api/student/paper'
-}
-
-function pickFile() {
-  fileInput.value?.click()
-}
-
-async function onFileChange(event: Event) {
-  const input = event.target as HTMLInputElement
-  const file = input.files?.[0]
-  if (!file) return
-  if (expired.value) {
-    ElMessage.warning('考试已结束，无法提交')
-    input.value = ''
-    return
-  }
-  uploading.value = true
+async function refreshInfo() {
   try {
-    await uploadAnswer(file)
-    ElMessage.success('提交成功')
-    await loadFiles()
+    info.value = await currentExam()
   } catch (e) {
-    ElMessage.error((e as Error).message)
-  } finally {
-    uploading.value = false
-    input.value = ''
+    ElMessage.warning((e as Error).message)
   }
-}
-
-function downloadFile(id: number) {
-  window.location.href = `/api/student/files/${id}`
-}
-
-function formatSize(bytes: number) {
-  if (bytes < 1024) return bytes + ' B'
-  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB'
-  return (bytes / 1024 / 1024).toFixed(1) + ' MB'
 }
 
 onMounted(async () => {
@@ -128,6 +95,9 @@ onUnmounted(() => {
               <span>学号 {{ info.sno }}</span>
               <span>姓名 {{ info.sname }}</span>
               <span v-if="info.seatNo">座位 {{ info.seatNo }}</span>
+              <el-tag size="small" :type="isFileMode ? 'info' : 'success'">
+                {{ isFileMode ? '文件收发' : '在线答题' }}
+              </el-tag>
             </div>
           </div>
           <div class="countdown" :class="{ danger: remain < 300 }">
@@ -137,76 +107,29 @@ onUnmounted(() => {
         </div>
       </el-card>
 
-      <el-row :gutter="16">
-        <el-col :span="12">
-          <el-card shadow="never">
-            <template #header>试卷</template>
-            <div class="paper-box">
-              <el-tag v-if="info.paperUploaded" type="success" size="small">已上传</el-tag>
-              <el-tag v-else type="info" size="small">教师尚未上传</el-tag>
-              <el-button type="primary" class="paper-btn" :disabled="!info.paperUploaded" @click="downloadPaper">
-                下载试卷
-              </el-button>
-            </div>
-            <p class="hint">下载后在本机作答，完成后在右侧上传答案文件。</p>
-          </el-card>
-        </el-col>
+      <FileModePanel
+        v-if="isFileMode"
+        :info="info"
+        :files="files"
+        :expired="expired"
+        :on-uploaded="async () => { await loadFiles(); await refreshInfo() }"
+      />
 
-        <el-col :span="12">
-          <el-card shadow="never">
-            <template #header>提交答案</template>
-            <input
-              ref="fileInput"
-              type="file"
-              style="display: none"
-              @change="onFileChange"
-            />
-            <el-button
-              type="primary"
-              :loading="uploading"
-              :disabled="expired"
-              @click="pickFile"
-            >
-              选择文件上传
-            </el-button>
-            <p class="hint">支持 doc/docx/pdf/txt/zip/图片等；多次上传都会保留，以最后一份为准。</p>
-          </el-card>
-        </el-col>
-      </el-row>
-
-      <el-card shadow="never" class="files-card">
-        <template #header>我提交的文件</template>
-        <el-table :data="files" border stripe empty-text="还没有提交任何文件">
-          <el-table-column prop="name" label="文件名" min-width="220" />
-          <el-table-column label="大小" width="110">
-            <template #default="{ row }">{{ formatSize(row.size) }}</template>
-          </el-table-column>
-          <el-table-column prop="uploadedAt" label="提交时间" width="180" />
-          <el-table-column label="操作" width="110">
-            <template #default="{ row }">
-              <el-button link type="primary" @click="downloadFile(row.id)">下载</el-button>
-            </template>
-          </el-table-column>
-        </el-table>
-      </el-card>
-
-      <el-alert
-        v-if="expired"
-        class="expired"
-        type="warning"
-        :closable="false"
-        show-icon
-        title="考试时间已结束，已停止提交"
+      <OnlineAnswerPanel
+        v-else
+        :info="info"
+        :expired="expired"
+        :on-submitted="refreshInfo"
       />
     </template>
 
-    <el-skeleton v-else :rows="6" animated />
+    <el-skeleton v-else-if="loading" :rows="6" animated />
   </div>
 </template>
 
 <style scoped>
 .exam-page {
-  max-width: 1100px;
+  max-width: 1180px;
   margin: 0 auto;
   padding: 24px 16px 48px;
 }
@@ -228,7 +151,8 @@ onUnmounted(() => {
 
 .meta {
   display: flex;
-  gap: 16px;
+  align-items: center;
+  gap: 14px;
   color: var(--exam-muted);
   font-size: 13px;
 }
@@ -258,29 +182,5 @@ onUnmounted(() => {
 
 .countdown.danger .countdown-value {
   color: #d9534f;
-}
-
-.paper-box {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.paper-btn {
-  margin-left: auto;
-}
-
-.hint {
-  margin: 12px 0 0;
-  font-size: 12px;
-  color: var(--exam-light);
-}
-
-.files-card {
-  margin-top: 16px;
-}
-
-.expired {
-  margin-top: 16px;
 }
 </style>
