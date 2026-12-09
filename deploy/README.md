@@ -1,5 +1,24 @@
 # Linux 部署包（deploy）
 
+> ## ⚠️ 重要：本目录部署的是**旧 Struts2 系统**，不是重构后的新系统
+>
+> | 你想部署什么 | 应该看哪里 |
+> |---|---|
+> | **新系统**（Spring Boot + Vue3，课程交付物） | [`docs/部署文档.md`](../docs/部署文档.md) |
+> | 旧系统（Struts2 + JSP，仅作对比演示） | 就是本目录 |
+>
+> **两套系统使用同一个数据库名 `exam`，但表结构完全不同。**
+> 先跑本目录的 `setup-db.sh`（建 5 张旧表）再跑新系统的
+> `backend/src/main/resources/db/01-schema.sql`，会得到 **14 张表**，
+> 其中 `teacher` / `exam` / `binding` 仍是旧结构，新系统启动后会报
+> `Unknown column 'is_admin'`。
+>
+> 新系统的正确建库方式（12 张表）见部署文档 §5.6；
+> 若已被污染，按 §5.6.1 删库重建。
+>
+> 本目录脚本会把应用账号 `exam` 的口令设为 `123456`，
+> 并与新系统共用该账号——**不要在部署新系统的机器上执行本目录脚本**。
+
 给 **Ubuntu 22.04 + AWS Learner Lab** 用的部署脚本与配置。
 
 > Windows 本地开发仍然用 `exam-bundle/`（自带 JDK/Tomcat/MySQL，双击 bat 即可）。
