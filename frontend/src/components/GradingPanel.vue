@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   autoGrade,
@@ -22,17 +22,29 @@ const scoreRows = ref<ScoreRow[]>([])
 const fullScore = ref(0)
 const published = ref(false)
 
-const innerTab = ref('grade')
+const innerTab = ref('scores')
+const loadError = ref('')
 const draft = reactive<Record<string, string>>({})
 const totalDraft = reactive<Record<number, string>>({})
 
 const isFileMode = computed(() => props.exam?.mode === 'FILE')
+
+watch(
+  () => props.exam,
+  (e) => {
+    if (e) {
+      innerTab.value = e.mode === 'FILE' ? 'scores' : 'grade'
+    }
+  },
+  { immediate: true }
+)
 const canGrade = computed(
   () => props.exam?.status === 'FINISHED' || props.exam?.status === 'GRADING' || props.exam?.status === 'DONE'
 )
 
 async function load() {
   loading.value = true
+  loadError.value = ''
   try {
     const data = await scores(props.examId)
     scoreRows.value = data.rows
@@ -47,7 +59,14 @@ async function load() {
       pending.value = []
     }
   } catch (e) {
-    ElMessage.error((e as Error).message)
+    const msg = (e as Error).message
+    if (msg.includes('结束')) {
+      loadError.value = msg
+      scoreRows.value = []
+      pending.value = []
+    } else {
+      ElMessage.error(msg)
+    }
   } finally {
     loading.value = false
   }
@@ -123,6 +142,10 @@ async function doPublish() {
   }
 }
 
+function exportScores() {
+  window.location.href = `/api/teacher/exams/${props.examId}/scores/export`
+}
+
 function statusTag(r: ScoreRow) {
   if (r.status === 'SUBMITTED') return { type: 'success', text: '已交卷' }
   if (r.status === 'LOGGED_IN') return { type: 'warning', text: '已登录' }
@@ -136,7 +159,17 @@ defineExpose({ load })
 <template>
   <div v-loading="loading">
     <el-alert
-      v-if="!canGrade"
+      v-if="loadError"
+      type="info"
+      :closable="false"
+      show-icon
+      :title="loadError"
+      description="结束考试后即可录入分数、批阅主观题并发布成绩。"
+      class="mb"
+    />
+
+    <el-alert
+      v-if="!canGrade && !loadError"
       type="info"
       :closable="false"
       show-icon
@@ -165,6 +198,7 @@ defineExpose({ load })
           自动判客观题
         </el-button>
         <el-button size="small" @click="load">刷新</el-button>
+        <el-button size="small" type="primary" plain @click="exportScores">导出成绩</el-button>
         <el-button size="small" type="danger" :loading="working" @click="doPublish">
           发布成绩
         </el-button>
@@ -202,7 +236,7 @@ defineExpose({ load })
         </el-table>
       </el-tab-pane>
 
-      <el-tab-pane label="成绩单" name="scores">
+      <el-tab-pane :label="isFileMode ? '录入成绩' : '成绩单'" name="scores">
         <el-table :data="scoreRows" border stripe>
           <el-table-column prop="sno" label="学号" width="130" />
           <el-table-column prop="sname" label="姓名" width="100" />

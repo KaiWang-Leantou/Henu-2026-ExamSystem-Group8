@@ -242,9 +242,15 @@ public class TeacherFileController {
                     entry = "试卷/" + a.getOrigName();
                 } else {
                     ExamStudent stu = students.get(a.getStudentId());
-                    String prefix = stu == null
-                            ? "答卷/未知学生_" + a.getStudentId()
-                            : "答卷/" + stu.getSno() + "_" + stu.getSname();
+                    String prefix;
+                    if (stu == null) {
+                        prefix = "答卷/未知学生_" + a.getStudentId();
+                    } else {
+                        String klass = stu.getSclass() == null || stu.getSclass().isBlank()
+                                ? "未分班" : safeName(stu.getSclass().trim());
+                        prefix = "答卷/" + klass + "/"
+                                + safeName(stu.getSno()) + "_" + safeName(stu.getSname());
+                    }
                     entry = prefix + "/" + a.getOrigName();
                 }
                 zos.putNextEntry(new ZipEntry(uniqueEntry(usedNames, entry)));
@@ -257,6 +263,14 @@ public class TeacherFileController {
         }
         auditService.log(http, uid(http), SessionUtils.role(http), "FILES_ZIP",
                 String.valueOf(examId), zipName);
+    }
+
+    /** 目录/文件名安全化：去掉路径分隔符与 Windows 非法字符 */
+    private String safeName(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return "未命名";
+        }
+        return raw.replaceAll("[\\\\/:*?\"<>|\\r\\n\\t]", "_").trim();
     }
 
     /** 同名条目加序号，避免 ZipException: duplicate entry */

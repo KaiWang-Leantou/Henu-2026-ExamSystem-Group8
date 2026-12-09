@@ -38,3 +38,6 @@ exam-bundle/apache-tomcat-7.0.50/webapps/exam/WEB-INF/incoming/
 # ---------- 系统 ----------
 Thumbs.db
 .DS_Store
+# ---------- 后端运行时文件 ----------
+# 上传的试卷/答卷，每台机器本地生成，绝不提交
+backend/data/

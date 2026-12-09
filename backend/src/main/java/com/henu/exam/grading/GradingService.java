@@ -2,6 +2,7 @@ package com.henu.exam.grading;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -212,6 +213,70 @@ public class GradingService {
         patch.setGradedAt(LocalDateTime.now());
         examStudentMapper.updateById(patch);
     }
+    /** 导出成绩单 CSV（Excel 可直接打开；带 UTF-8 BOM 以防中文乱码）。 */
+    public String exportScoresCsv(Long examId, Long teacherId, boolean admin) {
+        Exam exam = examService.getOwned(examId, teacherId, admin);
+        List<ExamStudent> students = examStudentMapper.selectList(
+                new LambdaQueryWrapper<ExamStudent>()
+                        .eq(ExamStudent::getExamId, examId)
+                        .orderByAsc(ExamStudent::getSclass)
+                        .orderByAsc(ExamStudent::getSno));
+        Map<Long, BigDecimal> totals = new LinkedHashMap<>();
+        for (Score s : scoreMapper.selectList(new LambdaQueryWrapper<Score>()
+                .eq(Score::getExamId, examId))) {
+            totals.merge(s.getStudentId(), s.getScore() == null ? BigDecimal.ZERO : s.getScore(),
+                    BigDecimal::add);
+        }
+        BigDecimal fullScore = BigDecimal.ZERO;
+        for (ExamQuestion item : examQuestionMapper.selectList(
+                new LambdaQueryWrapper<ExamQuestion>().eq(ExamQuestion::getExamId, examId))) {
+            fullScore = fullScore.add(item.getScore() == null ? BigDecimal.ZERO : item.getScore());
+        }
+
+        StringBuilder sb = new StringBuilder();
+        sb.append('\uFEFF');
+        sb.append("学号,姓名,班级,座位号,状态,得分,满分,交卷时间,批阅时间\n");
+        DateTimeFormatter fmt = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+        for (ExamStudent s : students) {
+            BigDecimal total = totals.get(s.getId());
+            if (total == null) {
+                total = s.getTotalScore() == null ? BigDecimal.ZERO : s.getTotalScore();
+            }
+            sb.append(csv(s.getSno())).append(',')
+                    .append(csv(s.getSname())).append(',')
+                    .append(csv(s.getSclass())).append(',')
+                    .append(csv(s.getSeatNo())).append(',')
+                    .append(csv(statusLabel(s.getStatus()))).append(',')
+                    .append(total.stripTrailingZeros().toPlainString()).append(',')
+                    .append(fullScore.signum() == 0 ? "" : fullScore.stripTrailingZeros().toPlainString()).append(',')
+                    .append(csv(s.getSubmittedAt() == null ? "" : s.getSubmittedAt().format(fmt))).append(',')
+                    .append(csv(s.getGradedAt() == null ? "" : s.getGradedAt().format(fmt))).append('\n');
+        }
+        sb.append('\n');
+        sb.append("考试名称,").append(csv(exam.getTitle())).append('\n');
+        sb.append("导出时间,").append(LocalDateTime.now().format(fmt)).append('\n');
+        return sb.toString();
+    }
+
+    private static String csv(String raw) {
+        if (raw == null) {
+            return "";
+        }
+        String v = raw.replace("\"", "\"\"");
+        return "\"" + v + "\"";
+    }
+
+    private static String statusLabel(String status) {
+        if (status == null) {
+            return "";
+        }
+        return switch (status) {
+            case "SUBMITTED" -> "已交卷";
+            case "LOGGED_IN" -> "已登录";
+            default -> "未登录";
+        };
+    }
+
     public Map<String, Object> scores(Long examId, Long teacherId, boolean admin) {
         Exam exam = examService.getOwned(examId, teacherId, admin);
         List<ExamStudent> students = examStudentMapper.selectList(

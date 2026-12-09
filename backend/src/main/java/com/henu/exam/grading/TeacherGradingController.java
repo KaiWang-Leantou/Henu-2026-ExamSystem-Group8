@@ -1,5 +1,6 @@
 package com.henu.exam.grading;
 
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -10,6 +11,7 @@ import com.henu.exam.common.ApiResult;
 import com.henu.exam.common.BusinessException;
 import com.henu.exam.common.SessionUtils;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -83,6 +85,20 @@ public class TeacherGradingController {
     public ApiResult<Map<String, Object>> scores(@PathVariable Long examId,
                                                  HttpServletRequest http) {
         return ApiResult.ok(gradingService.scores(examId, uid(http), SessionUtils.isAdmin(http)));
+    }
+
+    @GetMapping("/scores/export")
+    public void exportScores(@PathVariable Long examId, HttpServletRequest http,
+                             HttpServletResponse response) throws IOException {
+        String csv = gradingService.exportScoresCsv(examId, uid(http), SessionUtils.isAdmin(http));
+        auditService.log(http, uid(http), SessionUtils.role(http), "GRADE_EXPORT",
+                String.valueOf(examId), null);
+        String fileName = "成绩单_" + examId + ".csv";
+        response.setContentType("text/csv;charset=UTF-8");
+        response.setHeader("Content-Disposition",
+                "attachment; filename=\"" + fileName + "\"; filename*=UTF-8''"
+                        + java.net.URLEncoder.encode(fileName, java.nio.charset.StandardCharsets.UTF_8));
+        response.getOutputStream().write(csv.getBytes(java.nio.charset.StandardCharsets.UTF_8));
     }
 
     @PostMapping("/publish")
