@@ -378,11 +378,11 @@ onMounted(async () => {
               <input
                 ref="fileInput"
                 type="file"
-                accept=".csv,text/csv"
+                accept=".csv,.xlsx,.xls,text/csv"
                 style="display: none"
                 @change="onFileChange"
               />
-              <el-button :loading="importing" @click="triggerImport">导入 CSV</el-button>
+              <el-button :loading="importing" @click="triggerImport">导入名单 (CSV/Excel)</el-button>
               <el-button type="primary" @click="openCreate">新增考生</el-button>
             </div>
             <el-tag v-else type="info">考试已开始，名单不可修改</el-tag>

@@ -30,7 +30,7 @@ public final class CsvStudentParser {
         public final String sclass;
         public final String seatNo;
 
-        Row(String sno, String sname, String sclass, String seatNo) {
+        public Row(String sno, String sname, String sclass, String seatNo) {
             this.sno = sno;
             this.sname = sname;
             this.sclass = sclass;

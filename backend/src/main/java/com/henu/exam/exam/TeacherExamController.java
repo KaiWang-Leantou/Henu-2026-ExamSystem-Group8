@@ -176,13 +176,15 @@ public class TeacherExamController {
                                                   @RequestParam("file") MultipartFile file,
                                                   HttpServletRequest http) {
         String name = file.getOriginalFilename() == null ? "" : file.getOriginalFilename().toLowerCase();
-        if (name.endsWith(".xlsx") || name.endsWith(".xls")) {
-            throw new BusinessException(422,
-                    "Excel 导入将在题库模块接入 EasyExcel 后开放，当前请另存为 CSV 后导入");
-        }
         try {
-            ImportResult result = studentService.importCsv(
-                    id, uid(http), isAdmin(http), file.getBytes());
+            ImportResult result;
+            if (name.endsWith(".xlsx") || name.endsWith(".xls")) {
+                result = studentService.importRows(id, uid(http), isAdmin(http),
+                        com.henu.exam.excel.XlsxStudentParser.parse(file.getInputStream()));
+            } else {
+                result = studentService.importCsv(
+                        id, uid(http), isAdmin(http), file.getBytes());
+            }
             auditService.log(http, uid(http), SessionUtils.role(http),
                     "STUDENT_IMPORT", String.valueOf(id),
                     "导入 " + result.getInserted() + " 条，跳过 " + result.getSkipped() + " 条");

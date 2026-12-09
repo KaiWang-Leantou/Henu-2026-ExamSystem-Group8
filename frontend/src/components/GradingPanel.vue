@@ -142,8 +142,9 @@ async function doPublish() {
   }
 }
 
-function exportScores() {
-  window.location.href = `/api/teacher/exams/${props.examId}/scores/export`
+function exportScores(kind: "xlsx" | "csv") {
+  const suffix = kind === "xlsx" ? "/scores/export.xlsx" : "/scores/export"
+  window.location.href = `/api/teacher/exams/${props.examId}${suffix}`
 }
 
 function statusTag(r: ScoreRow) {
@@ -198,7 +199,17 @@ defineExpose({ load })
           自动判客观题
         </el-button>
         <el-button size="small" @click="load">刷新</el-button>
-        <el-button size="small" type="primary" plain @click="exportScores">导出成绩</el-button>
+        <el-dropdown trigger="click" @command="exportScores">
+          <el-button size="small" type="primary" plain>
+            导出成绩 <span class="caret">▾</span>
+          </el-button>
+          <template #dropdown>
+            <el-dropdown-menu>
+              <el-dropdown-item command="xlsx">导出 Excel (.xlsx)</el-dropdown-item>
+              <el-dropdown-item command="csv">导出 CSV (.csv)</el-dropdown-item>
+            </el-dropdown-menu>
+          </template>
+        </el-dropdown>
         <el-button size="small" type="danger" :loading="working" @click="doPublish">
           发布成绩
         </el-button>

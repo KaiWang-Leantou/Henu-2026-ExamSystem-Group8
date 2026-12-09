@@ -99,7 +99,15 @@ public class ExamStudentService {
         Exam exam = examService.getOwned(examId, teacherId, admin);
         ensureEditable(exam);
 
-        List<CsvStudentParser.Row> rows = CsvStudentParser.parse(bytes);
+        return importRows(examId, teacherId, admin, CsvStudentParser.parse(bytes));
+    }
+
+    /** CSV 与 Excel 共用的入库逻辑 */
+    @Transactional
+    public ImportResult importRows(Long examId, Long teacherId, boolean admin,
+                                   List<CsvStudentParser.Row> rows) {
+        Exam exam = examService.getOwned(examId, teacherId, admin);
+        ensureEditable(exam);
         Set<String> seen = new HashSet<>();
         for (ExamStudent s : examStudentMapper.selectList(new LambdaQueryWrapper<ExamStudent>()
                 .eq(ExamStudent::getExamId, examId))) {

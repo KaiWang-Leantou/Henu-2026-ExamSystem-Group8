@@ -87,6 +87,20 @@ public class TeacherGradingController {
         return ApiResult.ok(gradingService.scores(examId, uid(http), SessionUtils.isAdmin(http)));
     }
 
+    @GetMapping("/scores/export.xlsx")
+    public void exportScoresXlsx(@PathVariable Long examId, HttpServletRequest http,
+                                 HttpServletResponse response) throws IOException {
+        byte[] bytes = gradingService.exportScoresXlsx(examId, uid(http), SessionUtils.isAdmin(http));
+        auditService.log(http, uid(http), SessionUtils.role(http), "GRADE_EXPORT_XLSX",
+                String.valueOf(examId), null);
+        String fileName = "\u6210\u7ee9\u5355_" + examId + ".xlsx";
+        response.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+        response.setHeader("Content-Disposition",
+                "attachment; filename=\"" + fileName + "\"; filename*=UTF-8''"
+                        + java.net.URLEncoder.encode(fileName, java.nio.charset.StandardCharsets.UTF_8));
+        response.getOutputStream().write(bytes);
+    }
+
     @GetMapping("/scores/export")
     public void exportScores(@PathVariable Long examId, HttpServletRequest http,
                              HttpServletResponse response) throws IOException {
