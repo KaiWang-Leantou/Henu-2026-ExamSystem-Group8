@@ -25,6 +25,7 @@ onMounted(() => {
 })
 
 const menus = [
+  { path: '/admin/dashboard', label: '数据看板' },
   { path: '/admin/teachers', label: '教师管理' },
   { path: '/admin/config', label: '系统配置' },
   { path: '/admin/audit', label: '审计日志' }

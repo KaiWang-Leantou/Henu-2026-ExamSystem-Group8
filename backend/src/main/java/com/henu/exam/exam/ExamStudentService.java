@@ -129,15 +129,24 @@ public class ExamStudentService {
             }
             ExamStudent student = new ExamStudent();
             student.setExamId(examId);
-            student.setSno(row.sno);
-            student.setSname(row.sname);
-            student.setSclass(row.sclass);
-            student.setSeatNo(row.seatNo);
+            student.setSno(clean(row.sno));
+            student.setSname(clean(row.sname));
+            student.setSclass(clean(row.sclass));
+            student.setSeatNo(clean(row.seatNo));
             student.setStatus("UNBOUND");
             examStudentMapper.insert(student);
             result.setInserted(result.getInserted() + 1);
         }
         return result;
+    }
+
+    /** 统一清洗：去首尾空白、合并连续空格，避免同一班级被拆成多个 */
+    private static String clean(String raw) {
+        if (raw == null) {
+            return null;
+        }
+        String v = raw.trim().replaceAll("\\s+", " ");
+        return v.isEmpty() ? null : v;
     }
 
     private void ensureEditable(Exam exam) {

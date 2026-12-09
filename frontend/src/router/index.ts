@@ -24,6 +24,12 @@ const router = createRouter({
       children: [
         { path: '', redirect: '/admin/teachers' },
         {
+          path: 'dashboard',
+          name: 'admin-dashboard',
+          component: () => import('@/views/teacher/DashboardView.vue'),
+          meta: { title: '数据看板', roles: ['ADMIN'] }
+        },
+        {
           path: 'teachers',
           name: 'admin-teachers',
           component: () => import('@/views/admin/TeacherManageView.vue'),
@@ -60,6 +66,12 @@ const router = createRouter({
           name: 'teacher-exam-detail',
           component: () => import('@/views/teacher/ExamDetailView.vue'),
           meta: { title: '考试详情', roles: ['TEACHER', 'ADMIN'] }
+        },
+        {
+          path: 'dashboard',
+          name: 'teacher-dashboard',
+          component: () => import('@/views/teacher/DashboardView.vue'),
+          meta: { title: '数据看板', roles: ['TEACHER', 'ADMIN'] }
         },
         {
           path: 'bank',
