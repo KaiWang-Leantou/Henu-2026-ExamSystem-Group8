@@ -31,7 +31,8 @@ echo   Closing this window = stopping the database server.
 echo ============================================================
 echo.
 
-"%BASE%\bin\mysqld.exe" --console --basedir="%BASE%" --datadir="%BASE%\data" --port=3306
+if not exist "tmp" mkdir "tmp"
+"%BASE%\bin\mysqld.exe" --console --basedir="%BASE%" --datadir="%BASE%\data" --tmpdir="%BASE%\tmp" --port=3306
 
 echo.
 echo MySQL stopped, exit code %ERRORLEVEL%

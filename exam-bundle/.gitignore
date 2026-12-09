@@ -71,6 +71,10 @@ target/
 #   建库脚本 exam.sql 与它生成的 schema 必须提交，见第 3 节的例外规则。
 data/
 
+# ★ MySQL 临时目录：mysqld --tmpdir 指向这里，运行时会生成大量临时文件。
+#   不提交，也不允许它出现在 git status 里（脚本会自动创建）。
+mysql-5.6.16-win32/tmp/
+
 # MySQL 运行日志
 *.err
 *.pid
