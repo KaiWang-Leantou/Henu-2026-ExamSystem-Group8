@@ -36,6 +36,7 @@ public class StudentAnswerService {
     private final ExamStudentMapper examStudentMapper;
     private final QuestionService questionService;
     private final ObjectMapper objectMapper;
+    private final com.henu.exam.notify.NoticeSender noticeSender;
 
     public StudentAnswerService(StudentExamService studentExamService,
                                 ExamQuestionMapper examQuestionMapper,
@@ -43,7 +44,8 @@ public class StudentAnswerService {
                                 AnswerMapper answerMapper,
                                 ExamStudentMapper examStudentMapper,
                                 QuestionService questionService,
-                                ObjectMapper objectMapper) {
+                                ObjectMapper objectMapper,
+                                com.henu.exam.notify.NoticeSender noticeSender) {
         this.studentExamService = studentExamService;
         this.examQuestionMapper = examQuestionMapper;
         this.questionMapper = questionMapper;
@@ -51,6 +53,7 @@ public class StudentAnswerService {
         this.examStudentMapper = examStudentMapper;
         this.questionService = questionService;
         this.objectMapper = objectMapper;
+        this.noticeSender = noticeSender;
     }
 
     /** 下发试卷：不含答案。 */
@@ -171,6 +174,7 @@ public class StudentAnswerService {
         data.put("submitted", true);
         data.put("alreadySubmitted", false);
         data.put("submittedAt", patch.getSubmittedAt());
+        noticeSender.answerSubmitted(exam.getId(), student.getSno(), student.getSname());
         return data;
     }
 

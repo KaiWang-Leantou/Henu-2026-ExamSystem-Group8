@@ -1,19 +1,23 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { onMounted, onUnmounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { logout } from '@/api/auth'
 import { useUserStore } from '@/stores/user'
 import ChangePasswordDialog from '@/components/ChangePasswordDialog.vue'
+import NoticeBell from '@/components/NoticeBell.vue'
+import { useNotifyStore } from '@/stores/notify'
 
 const route = useRoute()
 const router = useRouter()
 const user = useUserStore()
 
+const notify = useNotifyStore()
 const pwdVisible = ref(false)
 const pwdForce = ref(false)
 
 onMounted(() => {
+  notify.connect()
   if (user.mustChangePass) {
     pwdForce.value = true
     pwdVisible.value = true
@@ -26,12 +30,17 @@ const menus = [
   { path: '/admin/audit', label: '审计日志' }
 ]
 
+onUnmounted(() => {
+  notify.disconnect()
+})
+
 async function onLogout() {
   try {
     await logout()
   } catch {
     // 会话可能已过期
   }
+  notify.disconnect()
   user.clear()
   ElMessage.success('已退出登录')
   router.push('/login')
@@ -60,6 +69,7 @@ function onPwdChanged() {
         <div class="admin-user">
           <el-tag size="small" type="info">{{ user.roleLabel }}</el-tag>
           <span class="admin-name">{{ user.displayName }}</span>
+          <NoticeBell />
           <el-button size="small" @click="pwdForce = false; pwdVisible = true">修改口令</el-button>
           <el-button size="small" @click="onLogout">退出</el-button>
         </div>

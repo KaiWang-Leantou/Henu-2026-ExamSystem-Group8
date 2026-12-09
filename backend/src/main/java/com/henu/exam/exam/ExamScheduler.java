@@ -1,7 +1,10 @@
 package com.henu.exam.exam;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
@@ -25,9 +28,14 @@ public class ExamScheduler {
     private static final Logger log = LoggerFactory.getLogger(ExamScheduler.class);
 
     private final ExamMapper examMapper;
+    private final com.henu.exam.notify.NoticeSender noticeSender;
 
-    public ExamScheduler(ExamMapper examMapper) {
+    /** 已经提醒过的考试，避免每 30 秒重复推一次 */
+    private final Set<Long> reminded = ConcurrentHashMap.newKeySet();
+
+    public ExamScheduler(ExamMapper examMapper, com.henu.exam.notify.NoticeSender noticeSender) {
         this.examMapper = examMapper;
+        this.noticeSender = noticeSender;
     }
 
     @Scheduled(fixedDelay = 30_000, initialDelay = 10_000)
@@ -35,6 +43,7 @@ public class ExamScheduler {
         try {
             autoStart();
             autoFinish();
+            remind();
         } catch (Exception e) {
             log.warn("考试定时任务异常: {}", e.getMessage());
         }
@@ -63,6 +72,26 @@ public class ExamScheduler {
                     .setSql("version = version + 1"));
             if (updated > 0) {
                 log.info("自动开考: id={}, title={}", exam.getId(), exam.getTitle());
+                noticeSender.examStarted(exam.getId(), exam.getTitle());
+            }
+        }
+    }
+
+    /** 剩余不足 5 分钟时提醒一次 */
+    private void remind() {
+        LocalDateTime now = LocalDateTime.now();
+        List<Exam> running = examMapper.selectList(new LambdaQueryWrapper<Exam>()
+                .eq(Exam::getStatus, ExamStatus.RUNNING.name()));
+        for (Exam exam : running) {
+            if (reminded.contains(exam.getId())) {
+                continue;
+            }
+            LocalDateTime end = exam.getStartTime().plusMinutes(exam.getDurationMin());
+            long remain = Duration.between(now, end).toMinutes();
+            if (remain > 0 && remain <= 5) {
+                reminded.add(exam.getId());
+                log.info("考试提醒: id={}, 剩余 {} 分钟", exam.getId(), remain);
+                noticeSender.examRemind(exam.getId(), exam.getTitle(), remain);
             }
         }
     }
@@ -83,6 +112,8 @@ public class ExamScheduler {
                         .setSql("version = version + 1"));
                 if (updated > 0) {
                     log.info("自动结束: id={}, title={}", exam.getId(), exam.getTitle());
+                    noticeSender.examFinished(exam.getId(), exam.getTitle());
+                    reminded.remove(exam.getId());
                 }
             }
         }

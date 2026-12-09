@@ -37,13 +37,15 @@ public class ExamService {
     private final com.henu.exam.mapper.BindingMapper bindingMapper;
     private final com.henu.exam.mapper.ExamQuestionMapper examQuestionMapper;
     private final com.henu.exam.mapper.QuestionMapper questionMapper;
+    private final com.henu.exam.notify.NoticeSender noticeSender;
 
     public ExamService(ExamMapper examMapper, ExamStudentMapper examStudentMapper,
                        AdminConfigService configService, FileAssetService fileAssetService,
                        FileStorageService fileStorageService,
                        com.henu.exam.mapper.BindingMapper bindingMapper,
                        com.henu.exam.mapper.ExamQuestionMapper examQuestionMapper,
-                       com.henu.exam.mapper.QuestionMapper questionMapper) {
+                       com.henu.exam.mapper.QuestionMapper questionMapper,
+                       com.henu.exam.notify.NoticeSender noticeSender) {
         this.examMapper = examMapper;
         this.examStudentMapper = examStudentMapper;
         this.configService = configService;
@@ -52,6 +54,7 @@ public class ExamService {
         this.bindingMapper = bindingMapper;
         this.examQuestionMapper = examQuestionMapper;
         this.questionMapper = questionMapper;
+        this.noticeSender = noticeSender;
     }
 
     public PageResult<ExamVO> page(Long teacherId, boolean admin, int page, int size,
@@ -205,6 +208,7 @@ public class ExamService {
             throw new BusinessException(409, "状态已变化，请刷新后重试");
         }
         log.info("考试开考: id={}, title={}", id, exam.getTitle());
+        noticeSender.examStarted(id, exam.getTitle());
     }
 
     @Transactional
@@ -215,6 +219,7 @@ public class ExamService {
         }
         updateStatus(id, ExamStatus.FINISHED, null);
         log.info("考试结束: id={}", id);
+        noticeSender.examFinished(id, exam.getTitle());
     }
 
     /** 供判分模块直接改状态（不校验归属，调用方已校验）。 */

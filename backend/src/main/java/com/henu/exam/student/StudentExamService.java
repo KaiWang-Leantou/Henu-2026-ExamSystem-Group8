@@ -39,17 +39,20 @@ public class StudentExamService {
     private final FileStorageService storage;
     private final AdminConfigService configService;
     private final com.henu.exam.mapper.ExamQuestionMapper examQuestionMapper;
+    private final com.henu.exam.notify.NoticeSender noticeSender;
 
     public StudentExamService(ExamMapper examMapper, ExamStudentMapper examStudentMapper,
                               FileAssetService fileAssetService, FileStorageService storage,
                               AdminConfigService configService,
-                              com.henu.exam.mapper.ExamQuestionMapper examQuestionMapper) {
+                              com.henu.exam.mapper.ExamQuestionMapper examQuestionMapper,
+                              com.henu.exam.notify.NoticeSender noticeSender) {
         this.examMapper = examMapper;
         this.examStudentMapper = examStudentMapper;
         this.fileAssetService = fileAssetService;
         this.storage = storage;
         this.configService = configService;
         this.examQuestionMapper = examQuestionMapper;
+        this.noticeSender = noticeSender;
     }
 
     /** 校验会话 + 考试进行中 + IP 未变。 */
@@ -183,6 +186,10 @@ public class StudentExamService {
         patch.setStatus("SUBMITTED");
         patch.setSubmittedAt(LocalDateTime.now());
         examStudentMapper.updateById(patch);
+        ExamStudent student = examStudentMapper.selectById(studentId);
+        if (student != null) {
+            noticeSender.answerSubmitted(exam.getId(), student.getSno(), student.getSname());
+        }
         return asset;
     }
 

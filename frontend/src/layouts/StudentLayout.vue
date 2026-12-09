@@ -1,12 +1,24 @@
 <script setup lang="ts">
+import { onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { logout } from '@/api/auth'
 import { useUserStore } from '@/stores/user'
+import NoticeBell from '@/components/NoticeBell.vue'
+import { useNotifyStore } from '@/stores/notify'
 
+const notify = useNotifyStore()
 const route = useRoute()
 const router = useRouter()
 const user = useUserStore()
+
+onMounted(() => {
+  notify.connect()
+})
+
+onUnmounted(() => {
+  notify.disconnect()
+})
 
 async function onLogout() {
   try {
@@ -14,6 +26,7 @@ async function onLogout() {
   } catch {
     // 会话可能已过期
   }
+  notify.disconnect()
   user.clear()
   ElMessage.success('已退出登录')
   router.push('/login')
@@ -33,6 +46,7 @@ async function onLogout() {
       <div class="student-user">
         <el-tag size="small" type="success">学生</el-tag>
         <span class="student-name">{{ user.displayName }}</span>
+        <NoticeBell />
         <el-button size="small" @click="onLogout">退出</el-button>
       </div>
     </el-header>
