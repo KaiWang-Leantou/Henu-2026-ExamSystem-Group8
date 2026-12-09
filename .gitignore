@@ -2,6 +2,7 @@
 node_modules/
 frontend/dist/
 frontend/.vite/
+frontend/.tmp-build/
 npm-debug.log*
 pnpm-debug.log*
 yarn-error.log*
